@@ -51,6 +51,8 @@ interface WorkspaceState {
   clear: () => void
   setSelected: (ids: string[], value: boolean) => void
   setPick: (id: string, pick: Pick | null) => void
+  /** lleva un video a otra posición de la lista. el orden es el que después respeta el zip */
+  move: (id: string, to: number) => void
   start: () => Promise<void>
   retry: (id: string) => Promise<void>
   cancel: () => void
@@ -324,6 +326,16 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
     }),
 
   setPick: (id, pick) => patchItem(id, { pick }),
+
+  move: (id, to) => {
+    const order = [...get().order]
+    const from = order.indexOf(id)
+    const target = Math.max(0, Math.min(order.length - 1, to))
+    if (from < 0 || from === target) return
+    order.splice(from, 1)
+    order.splice(target, 0, id)
+    set({ order })
+  },
 
   start: async () => {
     const { format, pick } = useSettings.getState()

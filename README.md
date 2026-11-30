@@ -78,6 +78,7 @@ npm run dev
 - **Sin pérdida de calidad.** El video se une en el contenedor elegido sin volver a codificarse. M4A y Opus entregan la pista de audio original de YouTube tal como viene.
 - **Listas de reproducción completas.** Se listan todos los videos con miniatura y duración, y cada fila se puede marcar, quitar o ajustar por separado. Los videos privados o eliminados se omiten y se avisa cuántos fueron.
 - **Calidad general y por video.** Al elegir una calidad para toda la lista, cada video la usa si la tiene. Si no llega, usa la más alta que tenga por debajo. Además, cada fila tiene su propio selector.
+- **Orden a tu gusto.** Cada fila se arrastra a otra posición, o se mueve con las flechas, y el zip numera los archivos en ese orden.
 - **Cualquier enlace.** El del navegador, el de compartir, los de Shorts, los de transmisiones ya terminadas, los incrustados y los de listas. También varios enlaces pegados de una vez.
 - **Guardado flexible.** Un video se guarda solo al terminar. Con varios se puede guardar todo en un .zip que respeta el orden de la lista, todos seguidos o uno por uno.
 - **Vista previa.** Cada video se abre en una ventana con su miniatura, el reproductor y la lista de calidades disponibles.

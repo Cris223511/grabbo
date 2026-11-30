@@ -18,7 +18,7 @@
     "paste": "Pegar",
     "go": "Buscar",
     "searching": "Consultando",
-    "hint": "Sirven los enlaces de compartir, los del navegador, los de Shorts y los de listas de reproducción.",
+    "hint": "También puedes pegar varios enlaces a la vez, uno por línea.",
     "points": [
       {
         "title": "Solo calidades reales",
@@ -88,7 +88,8 @@
     "checking": "Consultando calidades",
     "notInFormat": "No disponible en {format}",
     "rowQuality": "Calidad de este video",
-    "kept": "Tu lista se conserva en este navegador. Los archivos ya descargados se pierden al recargar la página."
+    "kept": "Tu lista se conserva en este navegador. Los archivos ya descargados se pierden al recargar la página.",
+    "reorder": "Arrastrar, o usar las flechas arriba y abajo, para cambiar el orden"
   },
   "status": {
     "queued": "En cola",

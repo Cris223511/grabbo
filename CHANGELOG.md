@@ -4,6 +4,13 @@ Este documento recoge los cambios importantes de Grabbo, de la versión más rec
 
 El formato sigue la convención de [Keep a Changelog](https://keepachangelog.com/es/) y el versionado es [semántico](https://semver.org/lang/es/). El primer número marca los cambios mayores, el segundo las funciones nuevas y el tercero las correcciones.
 
+## 2.1.0 (2026-11-29)
+
+- **Orden de la lista.** Cada fila tiene un tirador para arrastrarla a otra posición, o moverla con las flechas arriba y abajo. El zip numera los archivos en ese orden.
+- **1080p de entrada.** La calidad con la que se parte es 1080p en MP4, y no la máxima. Un video que no llega a 1080p usa la más alta que tenga. La máxima sigue a un clic.
+- **Aviso de cookies.** Ocupa el mismo ancho que el contenido de la cabecera y del pie, y queda alineado con ellos.
+- **Texto bajo el campo del enlace.** Deja de enumerar los tipos de enlace y cuenta algo que no se ve a simple vista: se pueden pegar varios a la vez.
+
 ## 2.0.0 (2026-11-29)
 
 Grabbo deja de necesitar un programa en el equipo. Ahora se pega el enlace y se descarga, sin instalar nada.

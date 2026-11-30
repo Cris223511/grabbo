@@ -18,7 +18,7 @@
     "paste": "Paste",
     "go": "Search",
     "searching": "Checking",
-    "hint": "Share links, browser links, Shorts and playlist links all work.",
+    "hint": "You can also paste several links at once, one per line.",
     "points": [
       {
         "title": "Real qualities only",
@@ -88,7 +88,8 @@
     "checking": "Checking qualities",
     "notInFormat": "Not available as {format}",
     "rowQuality": "Quality for this video",
-    "kept": "Your list is kept in this browser. Files already downloaded are lost when the page reloads."
+    "kept": "Your list is kept in this browser. Files already downloaded are lost when the page reloads.",
+    "reorder": "Drag, or use the up and down arrow keys, to change the order"
   },
   "status": {
     "queued": "Queued",

@@ -78,6 +78,7 @@ npm run dev
 - **No quality loss.** Video is merged into the chosen container without being re-encoded. M4A and Opus deliver YouTube's original audio track as is.
 - **Whole playlists.** Every video is listed with thumbnail and duration, and each row can be ticked, removed or adjusted on its own. Private or removed videos are skipped and counted.
 - **Overall and per-video quality.** When a quality is chosen for the whole list, each video uses it if it has it. Otherwise it uses the highest one it has below that. Each row also has its own selector.
+- **Your own order.** Each row can be dragged to another position, or moved with the arrow keys, and the zip numbers the files in that order.
 - **Any link.** Browser links, share links, Shorts, finished live streams, embeds and playlists. Several links pasted at once also work.
 - **Flexible saving.** A single video saves itself when it finishes. With several you can save everything as a .zip that keeps the playlist order, all in a row or one by one.
 - **Preview.** Each video opens in a window with its thumbnail, the player and the list of available qualities.

@@ -11,7 +11,11 @@ interface SettingsState {
   setPick: (p: Pick) => void
 }
 
-const KEY = 'grabbo-settings'
+// la clave lleva número porque al cambiar los valores de partida lo guardado con los anteriores deja de valer
+const KEY = 'grabbo-settings-2'
+
+/** se parte de mp4 en 1080p, que pesa poco y se ve bien en cualquier pantalla. si el video no llega, baja solo a lo que tenga */
+const START: { format: OutputFormat; pick: Pick } = { format: 'mp4', pick: 1080 }
 
 function read(): { format: OutputFormat; pick: Pick } {
   try {
@@ -20,7 +24,7 @@ function read(): { format: OutputFormat; pick: Pick } {
   } catch {
     /* sin almacenamiento se parte de lo habitual */
   }
-  return { format: 'mp4', pick: 'max' }
+  return START
 }
 
 function remember(s: { format: OutputFormat; pick: Pick }) {
@@ -35,9 +39,10 @@ function remember(s: { format: OutputFormat; pick: Pick }) {
 export const useSettings = create<SettingsState>((set, get) => ({
   ...read(),
   setFormat: (format) => {
-    // una resolución no significa nada en audio ni unos kbps en video, así que al cruzar de un tipo al otro se vuelve a "la mejor"
+    // una resolución no significa nada en audio ni unos kbps en video, así que al cruzar de un tipo al otro
+    // se vuelve al punto de partida de ese tipo: 1080p en video y el mejor bitrate en audio
     const crossed = isVideoFormat(format) !== isVideoFormat(get().format)
-    const pick = typeof get().pick === 'number' && (crossed || !isVideoFormat(format)) ? 'max' : get().pick
+    const pick = crossed ? (isVideoFormat(format) ? START.pick : 'max') : typeof get().pick === 'number' && !isVideoFormat(format) ? 'max' : get().pick
     set({ format, pick })
     remember({ format, pick })
   },

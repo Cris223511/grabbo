@@ -1,5 +1,5 @@
-import { memo, useEffect, useRef } from 'react'
-import { AlertCircle, Check, Download, Loader2, Play, RotateCcw, Trash2 } from 'lucide-react'
+import { memo, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { AlertCircle, Check, Download, GripVertical, Loader2, Play, RotateCcw, Trash2 } from 'lucide-react'
 import { Checkbox } from './Checkbox'
 import { FadeImg } from './FadeImg'
 import { Select } from './Select'
@@ -32,6 +32,47 @@ export const VideoRow = memo(function VideoRow({ id }: { id: string }) {
     return () => io.disconnect()
   }, [id, pending, ensureInfo])
 
+  // mientras se arrastra, la fila cambia de sitio en cuanto el puntero entra en otra, y las demás se acomodan solas
+  const [held, setHeld] = useState(false)
+  // la entrada suave es solo para cuando la fila aparece. si se dejara puesta, se repetiría cada vez que la fila cambia de sitio
+  const [entered, setEntered] = useState(false)
+  const release = useRef<(() => void) | null>(null)
+  useEffect(() => () => release.current?.(), [])
+  const grab = (e: ReactPointerEvent) => {
+    if (e.button !== 0 || !row.current) return
+    e.preventDefault()
+    const list = row.current.parentElement
+    if (!list) return
+    setHeld(true)
+    const onMove = (ev: PointerEvent) => {
+      const box = list.getBoundingClientRect()
+      // cerca de los bordes la lista se desplaza para poder llegar a filas que no están a la vista
+      if (ev.clientY < box.top + 36) list.scrollTop -= 14
+      else if (ev.clientY > box.bottom - 36) list.scrollTop += 14
+      const rows = [...list.children]
+      const over = rows.findIndex((el) => {
+        const r = el.getBoundingClientRect()
+        return ev.clientY >= r.top && ev.clientY < r.bottom
+      })
+      if (over >= 0 && rows[over] !== row.current) useWorkspace.getState().move(id, over)
+    }
+    const stop = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', stop)
+      window.removeEventListener('pointercancel', stop)
+      release.current = null
+      setHeld(false)
+    }
+    release.current = stop
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', stop)
+    window.addEventListener('pointercancel', stop)
+  }
+  const nudge = (step: number) => {
+    const s = useWorkspace.getState()
+    s.move(id, s.order.indexOf(id) + step)
+  }
+
   if (!item) return null
   const busy = isActive(item)
   const toggle = () => !busy && setSelected([id], !item.selected)
@@ -41,11 +82,28 @@ export const VideoRow = memo(function VideoRow({ id }: { id: string }) {
       ref={row}
       role="listitem"
       onClick={toggle}
-      className={`row-lazy fade-in group flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line/70 px-3 py-2.5 transition-[background-color,opacity] duration-300 last:border-b-0 hover:bg-sunken/70 sm:flex-nowrap ${
-        item.selected ? '' : 'opacity-55'
+      onAnimationEnd={() => setEntered(true)}
+      className={`row-lazy ${entered ? '' : 'fade-in'} group flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line/70 px-3 py-2.5 transition-[background-color,opacity] duration-300 last:border-b-0 hover:bg-sunken/70 sm:flex-nowrap ${
+        held ? 'relative z-10 select-none bg-surface shadow-card' : item.selected ? '' : 'opacity-55'
       }`}
     >
       <div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-0">
+        <button
+          type="button"
+          data-tip={held ? undefined : t('work.reorder')}
+          aria-label={t('work.reorder')}
+          onPointerDown={grab}
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+            e.preventDefault()
+            nudge(e.key === 'ArrowUp' ? -1 : 1)
+          }}
+          onClick={(e) => e.stopPropagation()}
+          style={{ touchAction: 'none' }}
+          className="-mr-1.5 grid h-8 w-5 shrink-0 cursor-grab place-items-center rounded-md text-muted/70 transition-colors hover:bg-surface hover:text-ink active:cursor-grabbing"
+        >
+          <GripVertical size={16} />
+        </button>
         <Checkbox state={item.selected ? 'all' : 'none'} label={item.title} disabled={busy} onChange={toggle} />
         <button
           type="button"
