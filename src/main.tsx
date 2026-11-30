@@ -5,7 +5,7 @@ import './index.css'
 
 // la página aparece con un fundido cuando las tipografías están listas, pero si tardan demasiado se muestra igual
 const reveal = () => document.documentElement.classList.add('ready')
-const sample = 'Pega el enlace. Baja el video. áéíóúñ ¿?'
+const sample = 'Descarga videos de YouTube gratis y hasta en 4K. áéíóúñ ¿?'
 Promise.race([
   Promise.all([
     document.fonts.load('800 1em "Bricolage Grotesque Variable"', sample),

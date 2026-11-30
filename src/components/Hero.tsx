@@ -25,8 +25,10 @@ export function Hero() {
         }}
       />
       <div className="relative mx-auto max-w-3xl px-4 pb-16 pt-14 text-center sm:px-6 sm:pt-20">
-        <h1 className="font-display text-[2.7rem] font-extrabold leading-[1.02] sm:text-[4.6rem]">
-          <span className="block">{t('hero.titleA')}</span>
+        {/* en pantallas anchas el título ocupa dos líneas y sobresale un poco del bloque de texto. en las estrechas
+            la primera frase se reparte en dos renglones parejos, para que no quede una palabra suelta */}
+        <h1 className="font-display text-[2.3rem] font-extrabold leading-[1.05] sm:text-[3.3rem] lg:-mx-24 lg:text-[3.8rem]">
+          <span className="block [text-wrap:balance] lg:whitespace-nowrap">{t('hero.titleA')}</span>
           <span className="block">
             <span className="land text-brand">{t('hero.titleLand')}</span> {t('hero.titleB')}
           </span>

@@ -4,6 +4,11 @@ Este documento recoge los cambios importantes de Grabbo, de la versión más rec
 
 El formato sigue la convención de [Keep a Changelog](https://keepachangelog.com/es/) y el versionado es [semántico](https://semver.org/lang/es/). El primer número marca los cambios mayores, el segundo las funciones nuevas y el tercero las correcciones.
 
+## 1.0.1 (2026-11-29)
+
+- **Título de la portada.** Pasa a decir de entrada qué hace la página: «Descarga videos de YouTube gratis y hasta en 4K». En pantallas anchas ocupa dos líneas y en móvil se reparte en renglones parejos. El subtítulo deja de repetir la misma idea y explica cómo se usa.
+- **Imagen para compartir y captura de inicio.** Se vuelven a generar con el título nuevo.
+
 ## 1.0.0 (2026-11-29)
 
 Primera versión.

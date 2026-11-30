@@ -1,7 +1,7 @@
 {
   "name": "grabbo",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "Descarga videos y listas de YouTube en el formato y la calidad que elijas, con un motor que corre en tu propio equipo.",
   "license": "MIT",

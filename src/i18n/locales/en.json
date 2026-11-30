@@ -13,10 +13,10 @@
     "engineTip": "See how to start the engine"
   },
   "hero": {
-    "titleA": "Paste the link.",
-    "titleLand": "Grab",
-    "titleB": "the video.",
-    "subtitle": "Download YouTube videos and whole playlists as MP4, MP3 and six more formats, at the quality each video really offers, up to 4K and 8K.",
+    "titleA": "Download YouTube videos",
+    "titleLand": "free",
+    "titleB": "and up to 4K.",
+    "subtitle": "Paste the link of a video or a whole playlist and save it as MP4, MP3 or six more formats, at the quality each video really offers.",
     "placeholder": "https://www.youtube.com/watch?v=...",
     "label": "YouTube link",
     "paste": "Paste",

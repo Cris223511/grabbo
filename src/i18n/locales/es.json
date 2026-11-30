@@ -13,10 +13,10 @@
     "engineTip": "Ver cómo se enciende el motor"
   },
   "hero": {
-    "titleA": "Pega el enlace.",
-    "titleLand": "Baja",
-    "titleB": "el video.",
-    "subtitle": "Descarga videos y listas completas de YouTube en MP4, MP3 y otros seis formatos, con la calidad que cada video ofrece, hasta 4K y 8K.",
+    "titleA": "Descarga videos de YouTube",
+    "titleLand": "gratis",
+    "titleB": "y hasta en 4K.",
+    "subtitle": "Pega el enlace de un video o de una lista completa y guárdalo en MP4, MP3 u otros seis formatos, con la calidad que cada video ofrece.",
     "placeholder": "https://www.youtube.com/watch?v=...",
     "label": "Enlace de YouTube",
     "paste": "Pegar",
