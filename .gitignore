@@ -1,0 +1,27 @@
+# dependencias y resultados del build
+node_modules
+dist
+dist-ssr
+*.local
+.vercel
+*.tsbuildinfo
+
+# variables de entorno, nunca al repositorio
+.env
+.env.*
+!.env.example
+
+# registros cuando algo falla
+*.log
+
+# archivos de prueba pesados, las imágenes y zips de ensayo no se suben
+/pruebas
+
+# basura que dejan el sistema y los editores
+.DS_Store
+Thumbs.db
+.vscode
+.idea
+
+# el ejecutable de yt-dlp se descarga solo al encender el motor
+engine/bin

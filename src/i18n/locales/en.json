@@ -1,0 +1,251 @@
+{
+  "meta": {
+    "title": "Grabbo | Download YouTube videos and playlists",
+    "description": "Paste a YouTube link and download the video or the whole playlist in the format and quality you choose."
+  },
+  "nav": {
+    "theme": "Switch theme",
+    "language": "Language",
+    "repo": "Code on GitHub",
+    "engineOn": "Engine running",
+    "engineOff": "Engine off",
+    "engineChecking": "Looking for the engine",
+    "engineTip": "See how to start the engine"
+  },
+  "hero": {
+    "titleA": "Paste the link.",
+    "titleLand": "Grab",
+    "titleB": "the video.",
+    "subtitle": "Download YouTube videos and whole playlists as MP4, MP3 and six more formats, at the quality each video really offers, up to 4K and 8K.",
+    "placeholder": "https://www.youtube.com/watch?v=...",
+    "label": "YouTube link",
+    "paste": "Paste",
+    "go": "Search",
+    "searching": "Checking",
+    "hint": "Share links, browser links, Shorts and playlist links all work.",
+    "points": [
+      {
+        "title": "Real qualities only",
+        "text": "Each video shows the resolutions it truly has, from 144p to 8K."
+      },
+      {
+        "title": "Whole playlists",
+        "text": "Paste a playlist and save everything as a .zip or video by video."
+      },
+      {
+        "title": "No limits, no accounts",
+        "text": "Your own computer does the work, so there are no queues, ads or paid plans."
+      }
+    ]
+  },
+  "errors": {
+    "invalid": "That does not look like a YouTube link.",
+    "unavailable": "The video does not exist or was removed.",
+    "private": "The video is private.",
+    "age": "It is age restricted and YouTube requires signing in.",
+    "members": "It is for channel members only.",
+    "live": "It is a live stream or a premiere that has not finished.",
+    "region": "It is not available in your country.",
+    "bot": "YouTube asked to confirm you are not a robot. Wait a few minutes.",
+    "network": "Cannot reach YouTube. Check your connection.",
+    "noFormat": "The video does not have this format.",
+    "ffmpeg": "FFmpeg is missing or failed while processing the file.",
+    "canceled": "Download canceled.",
+    "expired": "The engine restarted and the download was lost.",
+    "unknown": "It could not be completed. Try again.",
+    "offline": "The engine is off."
+  },
+  "work": {
+    "title": "Your download",
+    "videos_one": "{count} video",
+    "videos_other": "{count} videos",
+    "selected": "{count} selected",
+    "estimated": "Estimated size",
+    "addMore": "Add link",
+    "clear": "Clear",
+    "selectAll": "Select all",
+    "selectNone": "Select none",
+    "format": "Format",
+    "quality": "Quality",
+    "video": "Video",
+    "audio": "Audio",
+    "best": "Highest available",
+    "lowest": "Lowest available",
+    "upTo": "Up to {label}",
+    "qualityHint": "Each video uses the chosen quality when it has it. Otherwise it uses the highest one it has below that.",
+    "download_one": "Download",
+    "download_other": "Download {count} videos",
+    "nothingToDo": "Select at least one video",
+    "downloading": "Downloading",
+    "progress": "{done} of {total}",
+    "cancel": "Cancel",
+    "unavailable_one": "{count} video in the playlist is private or was removed, and is left out.",
+    "unavailable_other": "{count} videos in the playlist are private or were removed, and are left out.",
+    "offerText": "This video belongs to a playlist.",
+    "offerYes": "Bring the whole playlist",
+    "offerNo": "Just this video",
+    "remove": "Remove",
+    "preview": "Preview",
+    "saveOne": "Save file",
+    "saveAgain": "Save again",
+    "retry": "Retry",
+    "checking": "Checking qualities",
+    "notInFormat": "Not available as {format}",
+    "rowQuality": "Quality for this video",
+    "kept": "Your list is kept in this browser."
+  },
+  "status": {
+    "queued": "Queued",
+    "downloading": "Downloading",
+    "merging": "Merging",
+    "converting": "Converting",
+    "done": "Ready",
+    "saved": "Saved",
+    "left": "{time} left"
+  },
+  "quality": {
+    "lossless": "Lossless",
+    "kbps": "{value} kbps",
+    "fps": "{value} fps",
+    "original": "original track",
+    "approx": "approx. {size}"
+  },
+  "result": {
+    "title": "Ready",
+    "files_one": "{count} file",
+    "files_other": "{count} files",
+    "detail": "{size} in total, waiting in the engine",
+    "saveZip": "Save all (.zip)",
+    "saveSeparately": "Save separately",
+    "saveSingle": "Save file",
+    "failed_one": "{count} failed",
+    "failed_other": "{count} failed",
+    "savedAll": "Everything is saved"
+  },
+  "add": {
+    "title": "Add link",
+    "text": "Paste one link or several, one per line.",
+    "placeholder": "https://youtu.be/...",
+    "submit": "Add",
+    "close": "Close"
+  },
+  "preview": {
+    "openYoutube": "Open on YouTube",
+    "play": "Play here",
+    "playerOff": "The YouTube player is turned off in your cookie preferences.",
+    "enablePlayer": "Turn on and play",
+    "qualities": "Qualities of this video as {format}",
+    "none": "This video cannot be delivered as {format}.",
+    "loading": "Checking qualities...",
+    "close": "Close"
+  },
+  "engine": {
+    "title": "Start the engine",
+    "text": "Grabbo downloads with a small program that runs on your computer. That is why it uses your own connection, has no limits and nothing goes through third-party servers.",
+    "steps": [
+      "Install Node.js 20 or newer and FFmpeg.",
+      "Download the project and enter its folder.",
+      "Install the dependencies and start the engine."
+    ],
+    "waiting": "Waiting for the engine...",
+    "connected": "Engine connected. You can download now.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "permission": "The first time, the browser may ask permission for this page to connect to programs on your computer. It has to be accepted.",
+    "alt": "If the browser blocks the connection, open {url} with the engine running.",
+    "ffmpegMissing": "The engine is running but cannot find FFmpeg. On Windows install it with: winget install Gyan.FFmpeg",
+    "close": "Close"
+  },
+  "how": {
+    "title": "How it works",
+    "steps": [
+      {
+        "title": "Paste the link",
+        "text": "From a video, a Short or a playlist. Several at once also work."
+      },
+      {
+        "title": "Choose format and quality",
+        "text": "Only the qualities the video has are listed. If you ask for 4K and a video tops out at 1080p, 1080p is used."
+      },
+      {
+        "title": "Save the files",
+        "text": "One by one, all in a row or in a single .zip that keeps the playlist order."
+      }
+    ]
+  },
+  "formats": {
+    "title": "Formats",
+    "intro": "Video is merged without being re-encoded, so it keeps YouTube's original quality.",
+    "video": "Video",
+    "audio": "Audio",
+    "cards": {
+      "mp4": "The most compatible. Works on any phone, TV or editor.",
+      "mkv": "Keeps the most efficient track of each resolution, with modern codecs.",
+      "webm": "Open format, made for the web.",
+      "mp3": "Universal audio, from 128 to 320 kbps.",
+      "m4a": "YouTube's original audio track, not converted.",
+      "wav": "Uncompressed audio, handy for editing.",
+      "flac": "Lossless and lighter than WAV.",
+      "opus": "The most efficient original track, not converted."
+    }
+  },
+  "motor": {
+    "title": "The engine runs on your computer",
+    "text": "The page is only the control panel. An open source program you start on your computer is what talks to YouTube, downloads and converts.",
+    "points": [
+      "It uses your connection, so YouTube does not block it the way it blocks shared servers.",
+      "It updates itself once a day to keep up with YouTube's changes.",
+      "It only takes orders from this page and only listens inside your computer."
+    ],
+    "button": "How to start it"
+  },
+  "cookies": {
+    "bannerTitle": "You decide what is stored",
+    "bannerText": "Grabbo uses no advertising or tracking cookies. With your permission it remembers the chosen format and loads the YouTube player in previews.",
+    "customize": "Customize",
+    "accept": "Accept",
+    "reject": "Reject",
+    "panelTitle": "Cookie preferences",
+    "panelText": "Each permission applies as soon as you change it.",
+    "necessary": {
+      "title": "Necessary",
+      "text": "Theme, language and your working list. Stored only in this browser."
+    },
+    "settings": {
+      "title": "Download preferences",
+      "text": "Remembers the chosen format and quality for your next visit."
+    },
+    "player": {
+      "title": "YouTube player",
+      "text": "Lets you watch the video inside the preview. When it plays, your browser connects to YouTube."
+    },
+    "acceptAll": "Accept all",
+    "rejectAll": "Reject all",
+    "savedNote": "Preferences saved",
+    "close": "Close"
+  },
+  "footer": {
+    "blurb": "Free and open source downloader for YouTube videos and playlists.",
+    "rights": "© 2026 Grabbo. Open source under the MIT license.",
+    "fair": "Only download content you own or have permission to use.",
+    "cols": [
+      {
+        "title": "Product",
+        "links": ["Download", "How it works", "Formats", "The engine"]
+      },
+      {
+        "title": "Project",
+        "links": ["Code on GitHub", "Report a problem", "Changelog", "Releases"]
+      },
+      {
+        "title": "Privacy",
+        "links": ["Cookie preferences", "MIT license"]
+      },
+      {
+        "title": "Technologies",
+        "links": ["React", "Vite", "Tailwind CSS", "yt-dlp", "FFmpeg", "Node.js"]
+      }
+    ],
+    "version": "See the notes for this version"
+  }
+}

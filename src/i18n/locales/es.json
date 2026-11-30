@@ -1,0 +1,251 @@
+{
+  "meta": {
+    "title": "Grabbo | Descarga videos y listas de YouTube",
+    "description": "Pega un enlace de YouTube y descarga el video o la lista completa en el formato y la calidad que elijas."
+  },
+  "nav": {
+    "theme": "Cambiar tema",
+    "language": "Idioma",
+    "repo": "Código en GitHub",
+    "engineOn": "Motor encendido",
+    "engineOff": "Motor apagado",
+    "engineChecking": "Buscando el motor",
+    "engineTip": "Ver cómo se enciende el motor"
+  },
+  "hero": {
+    "titleA": "Pega el enlace.",
+    "titleLand": "Baja",
+    "titleB": "el video.",
+    "subtitle": "Descarga videos y listas completas de YouTube en MP4, MP3 y otros seis formatos, con la calidad que cada video ofrece, hasta 4K y 8K.",
+    "placeholder": "https://www.youtube.com/watch?v=...",
+    "label": "Enlace de YouTube",
+    "paste": "Pegar",
+    "go": "Buscar",
+    "searching": "Consultando",
+    "hint": "Sirven los enlaces de compartir, los del navegador, los de Shorts y los de listas de reproducción.",
+    "points": [
+      {
+        "title": "Solo calidades reales",
+        "text": "Cada video muestra las resoluciones que de verdad tiene, de 144p a 8K."
+      },
+      {
+        "title": "Listas completas",
+        "text": "Pega una lista y guarda todo en un .zip o video por video."
+      },
+      {
+        "title": "Sin límites ni cuentas",
+        "text": "El trabajo lo hace tu equipo, así que no hay colas, anuncios ni planes de pago."
+      }
+    ]
+  },
+  "errors": {
+    "invalid": "Eso no parece un enlace de YouTube.",
+    "unavailable": "El video no existe o fue eliminado.",
+    "private": "El video es privado.",
+    "age": "Tiene restricción de edad y YouTube exige iniciar sesión.",
+    "members": "Es solo para miembros del canal.",
+    "live": "Es una transmisión en vivo o un estreno que aún no termina.",
+    "region": "No está disponible en tu país.",
+    "bot": "YouTube pidió verificar que no eres un robot. Espera unos minutos.",
+    "network": "No hay conexión con YouTube. Revisa tu internet.",
+    "noFormat": "El video no tiene este formato.",
+    "ffmpeg": "Falta FFmpeg o falló al procesar el archivo.",
+    "canceled": "Descarga cancelada.",
+    "expired": "El motor se reinició y la descarga se perdió.",
+    "unknown": "No se pudo completar. Vuelve a intentarlo.",
+    "offline": "El motor está apagado."
+  },
+  "work": {
+    "title": "Tu descarga",
+    "videos_one": "{count} video",
+    "videos_other": "{count} videos",
+    "selected": "{count} seleccionados",
+    "estimated": "Peso estimado",
+    "addMore": "Añadir enlace",
+    "clear": "Vaciar",
+    "selectAll": "Marcar todo",
+    "selectNone": "Desmarcar todo",
+    "format": "Formato",
+    "quality": "Calidad",
+    "video": "Video",
+    "audio": "Audio",
+    "best": "Máxima disponible",
+    "lowest": "Mínima disponible",
+    "upTo": "Hasta {label}",
+    "qualityHint": "Cada video usa la calidad elegida si la tiene. Si no llega, se usa la más alta que tenga por debajo.",
+    "download_one": "Descargar",
+    "download_other": "Descargar {count} videos",
+    "nothingToDo": "Selecciona al menos un video",
+    "downloading": "Descargando",
+    "progress": "{done} de {total}",
+    "cancel": "Cancelar",
+    "unavailable_one": "{count} video de la lista es privado o fue eliminado, y no se incluye.",
+    "unavailable_other": "{count} videos de la lista son privados o fueron eliminados, y no se incluyen.",
+    "offerText": "Este video pertenece a una lista de reproducción.",
+    "offerYes": "Traer la lista completa",
+    "offerNo": "Solo este video",
+    "remove": "Quitar",
+    "preview": "Vista previa",
+    "saveOne": "Guardar archivo",
+    "saveAgain": "Guardar otra vez",
+    "retry": "Reintentar",
+    "checking": "Consultando calidades",
+    "notInFormat": "No disponible en {format}",
+    "rowQuality": "Calidad de este video",
+    "kept": "Tu lista se conserva en este navegador."
+  },
+  "status": {
+    "queued": "En cola",
+    "downloading": "Descargando",
+    "merging": "Uniendo",
+    "converting": "Convirtiendo",
+    "done": "Listo",
+    "saved": "Guardado",
+    "left": "faltan {time}"
+  },
+  "quality": {
+    "lossless": "Sin pérdida",
+    "kbps": "{value} kbps",
+    "fps": "{value} fps",
+    "original": "pista original",
+    "approx": "aprox. {size}"
+  },
+  "result": {
+    "title": "Listo",
+    "files_one": "{count} archivo",
+    "files_other": "{count} archivos",
+    "detail": "{size} en total, esperando en el motor",
+    "saveZip": "Guardar todo (.zip)",
+    "saveSeparately": "Guardar por separado",
+    "saveSingle": "Guardar archivo",
+    "failed_one": "{count} con error",
+    "failed_other": "{count} con error",
+    "savedAll": "Ya guardaste todo"
+  },
+  "add": {
+    "title": "Añadir enlace",
+    "text": "Pega un enlace o varios, uno por línea.",
+    "placeholder": "https://youtu.be/...",
+    "submit": "Añadir",
+    "close": "Cerrar"
+  },
+  "preview": {
+    "openYoutube": "Abrir en YouTube",
+    "play": "Reproducir aquí",
+    "playerOff": "El reproductor de YouTube está desactivado en tus preferencias de cookies.",
+    "enablePlayer": "Activar y reproducir",
+    "qualities": "Calidades de este video en {format}",
+    "none": "Este video no se puede entregar en {format}.",
+    "loading": "Consultando calidades...",
+    "close": "Cerrar"
+  },
+  "engine": {
+    "title": "Enciende el motor",
+    "text": "Grabbo descarga con un programa pequeño que corre en tu equipo. Por eso usa tu propia conexión, no tiene límites y nada pasa por servidores ajenos.",
+    "steps": [
+      "Instala Node.js 20 o superior y FFmpeg.",
+      "Descarga el proyecto y entra en su carpeta.",
+      "Instala las dependencias y enciende el motor."
+    ],
+    "waiting": "Esperando al motor...",
+    "connected": "Motor conectado. Ya puedes descargar.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "permission": "La primera vez, el navegador puede pedir permiso para que esta página se conecte con programas de tu equipo. Hay que aceptarlo.",
+    "alt": "Si el navegador bloquea la conexión, abre {url} con el motor encendido.",
+    "ffmpegMissing": "El motor está encendido, pero no encuentra FFmpeg. En Windows se instala con: winget install Gyan.FFmpeg",
+    "close": "Cerrar"
+  },
+  "how": {
+    "title": "Cómo funciona",
+    "steps": [
+      {
+        "title": "Pega el enlace",
+        "text": "De un video, un Short o una lista de reproducción. También varios a la vez."
+      },
+      {
+        "title": "Elige formato y calidad",
+        "text": "Solo aparecen las calidades que el video tiene. Si pides 4K y un video llega a 1080p, se usa 1080p."
+      },
+      {
+        "title": "Guarda los archivos",
+        "text": "Uno por uno, todos seguidos o en un único .zip que respeta el orden de la lista."
+      }
+    ]
+  },
+  "formats": {
+    "title": "Formatos",
+    "intro": "El video se une sin volver a codificarse, de modo que conserva la calidad original de YouTube.",
+    "video": "Video",
+    "audio": "Audio",
+    "cards": {
+      "mp4": "El más compatible. Funciona en cualquier teléfono, televisor o editor.",
+      "mkv": "Guarda la pista más eficiente de cada resolución, con códecs modernos.",
+      "webm": "Formato abierto, pensado para la web.",
+      "mp3": "Audio universal, de 128 a 320 kbps.",
+      "m4a": "La pista de audio original de YouTube, sin convertir.",
+      "wav": "Audio sin comprimir, cómodo para editar.",
+      "flac": "Sin pérdida y más liviano que WAV.",
+      "opus": "La pista original más eficiente, sin convertir."
+    }
+  },
+  "motor": {
+    "title": "El motor corre en tu equipo",
+    "text": "La página solo es el panel de control. Quien consulta a YouTube, descarga y convierte es un programa de código abierto que enciendes en tu computadora.",
+    "points": [
+      "Usa tu conexión, así YouTube no lo bloquea como a los servidores compartidos.",
+      "Se actualiza solo una vez al día para seguir el ritmo de los cambios de YouTube.",
+      "Solo acepta órdenes de esta página y solo escucha dentro de tu equipo."
+    ],
+    "button": "Cómo encenderlo"
+  },
+  "cookies": {
+    "bannerTitle": "Tú decides qué se guarda",
+    "bannerText": "Grabbo no usa cookies de publicidad ni de seguimiento. Con tu permiso recuerda el formato elegido y carga el reproductor de YouTube en las vistas previas.",
+    "customize": "Personalizar",
+    "accept": "Aceptar",
+    "reject": "Rechazar",
+    "panelTitle": "Preferencias de cookies",
+    "panelText": "Cada permiso se aplica en cuanto lo cambias.",
+    "necessary": {
+      "title": "Necesario",
+      "text": "El tema, el idioma y tu lista de trabajo. Se guardan solo en este navegador."
+    },
+    "settings": {
+      "title": "Preferencias de descarga",
+      "text": "Recuerda el formato y la calidad elegidos para la próxima visita."
+    },
+    "player": {
+      "title": "Reproductor de YouTube",
+      "text": "Permite ver el video dentro de la vista previa. Al reproducirlo, tu navegador se conecta con YouTube."
+    },
+    "acceptAll": "Aceptar todo",
+    "rejectAll": "Rechazar todo",
+    "savedNote": "Preferencias guardadas",
+    "close": "Cerrar"
+  },
+  "footer": {
+    "blurb": "Descargador de videos y listas de YouTube, gratuito y de código abierto.",
+    "rights": "© 2026 Grabbo. Código abierto bajo licencia MIT.",
+    "fair": "Descarga solo contenido propio o que tengas permiso para usar.",
+    "cols": [
+      {
+        "title": "Producto",
+        "links": ["Descargar", "Cómo funciona", "Formatos", "El motor"]
+      },
+      {
+        "title": "Proyecto",
+        "links": ["Código en GitHub", "Informar de un problema", "Historial de cambios", "Versiones"]
+      },
+      {
+        "title": "Privacidad",
+        "links": ["Preferencias de cookies", "Licencia MIT"]
+      },
+      {
+        "title": "Tecnologías",
+        "links": ["React", "Vite", "Tailwind CSS", "yt-dlp", "FFmpeg", "Node.js"]
+      }
+    ],
+    "version": "Ver las notas de esta versión"
+  }
+}

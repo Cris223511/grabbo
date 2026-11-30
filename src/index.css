@@ -1,0 +1,396 @@
+@import '@fontsource-variable/bricolage-grotesque/wdth.css';
+@import '@fontsource-variable/instrument-sans/index.css';
+@import 'lenis/dist/lenis.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* paleta en canales rgb para poder usar opacidad con tailwind. el rojo sale del logo: sobre blanco va
+   un poco oscuro para que se lea bien, y sobre negro se aclara para no apagarse. */
+:root,
+[data-theme='light'] {
+  --bg: 250 247 246;
+  --surface: 255 255 255;
+  --sunken: 246 240 239;
+  --ink: 28 16 17;
+  --muted: 112 94 96;
+  --line: 238 228 227;
+  --brand: 206 28 46;
+  --brand-soft: 255 238 238;
+  --good: 12 134 90;
+  --good-soft: 218 245 233;
+  --warn: 170 100 0;
+  --warn-soft: 255 241 214;
+  --bad: 150 44 120;
+  --bad-soft: 250 232 244;
+  --shadow: 66 22 26;
+  --grad-a: #b3101f;
+  --grad-b: #e02634;
+  --grad-c: #ff5a3c;
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --bg: 12 9 10;
+  --surface: 23 17 18;
+  --sunken: 17 12 13;
+  --ink: 250 240 240;
+  --muted: 172 152 154;
+  --line: 50 37 39;
+  --brand: 255 92 100;
+  --brand-soft: 66 20 26;
+  --good: 52 211 153;
+  --good-soft: 14 52 42;
+  --warn: 245 180 70;
+  --warn-soft: 58 44 14;
+  --bad: 240 140 215;
+  --bad-soft: 58 22 50;
+  --shadow: 0 0 0;
+  --grad-a: #c41628;
+  --grad-b: #ea2f3c;
+  --grad-c: #ff6a45;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    font-family: 'Instrument Sans Variable', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-bg text-ink;
+    min-height: 100vh;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+  ::selection {
+    background: rgb(var(--brand) / 0.25);
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--brand));
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+  input::placeholder {
+    color: rgb(var(--muted) / 0.75);
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-8 text-white font-semibold shadow-lift transition-all duration-200;
+    background-image: linear-gradient(135deg, var(--grad-a) 0%, var(--grad-b) 55%, var(--grad-c) 100%);
+    background-size: 140% 140%;
+    background-position: 0% 50%;
+  }
+  .btn-primary:hover {
+    background-position: 100% 50%;
+    transform: translateY(-1px);
+  }
+  .btn-primary:active {
+    transform: translateY(0) scale(0.99);
+  }
+  .btn-primary:disabled {
+    @apply opacity-50 cursor-not-allowed;
+    transform: none;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors duration-150;
+  }
+  .btn-ghost:hover {
+    @apply bg-sunken;
+  }
+  .btn-ghost:disabled {
+    @apply opacity-50 cursor-not-allowed;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+  .brand-bar {
+    background-image: linear-gradient(90deg, var(--grad-a), var(--grad-c));
+  }
+}
+
+/* la palabra del título cae y se asienta, como un archivo que llega a su carpeta */
+@keyframes land {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  38% {
+    transform: translateY(-0.16em) scaleY(1.03);
+  }
+  52% {
+    transform: translateY(0.05em) scaleY(0.93);
+  }
+  64% {
+    transform: translateY(0) scaleY(1);
+  }
+}
+.land {
+  display: inline-block;
+  transform-origin: 50% 100%;
+  animation: land 3.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+/* entra cayendo de arriba hacia abajo y no deja relleno al final, para que no quede una transformación puesta */
+.rise {
+  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spin {
+  animation: spin 0.8s linear infinite;
+}
+
+/* franja de progreso con un brillo que avanza */
+@keyframes sheen {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+.sheen {
+  background-image: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: sheen 1.6s linear infinite;
+}
+
+/* el campo del enlace se sacude un instante cuando lo pegado no sirve */
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-7px);
+  }
+  40%,
+  80% {
+    transform: translateX(7px);
+  }
+}
+.shake {
+  animation: shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+.pulse-ring {
+  animation: pulse-ring 1.8s ease-out infinite;
+}
+
+/* el punto que recorre el cable entre la página, el motor y youtube */
+@keyframes wire {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    left: calc(100% - 10px);
+    opacity: 0;
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+.float {
+  animation: float 4s ease-in-out infinite;
+}
+
+/* las barras de desplazamiento usan el rojo de la marca, son finas y redondeadas, y se intensifican al pasar el cursor */
+@supports selector(::-webkit-scrollbar) {
+  html::-webkit-scrollbar,
+  .soft-scroll::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  html::-webkit-scrollbar-track,
+  .soft-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  html::-webkit-scrollbar-thumb,
+  .soft-scroll::-webkit-scrollbar-thumb {
+    background-color: rgb(var(--brand) / 0.4);
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+    transition: background-color 0.3s;
+  }
+  html::-webkit-scrollbar-thumb:hover,
+  .soft-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(var(--brand) / 0.75);
+  }
+  html::-webkit-scrollbar-corner,
+  .soft-scroll::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+/* Firefox no entiende lo anterior y usa las propiedades estándar */
+@supports not selector(::-webkit-scrollbar) {
+  html,
+  .soft-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--brand) / 0.5) transparent;
+  }
+}
+
+/* aunque el sistema pida menos movimiento, las entradas y los fundidos se mantienen y solo se detienen las repeticiones decorativas */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.spin):not(.sheen),
+  *:not(.spin):not(.sheen)::before,
+  *:not(.spin):not(.sheen)::after {
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* las animaciones de un bloque en vivo se detienen cuando sale de pantalla */
+.live,
+.live *,
+.live *::before,
+.live *::after {
+  animation-play-state: var(--play, running);
+}
+
+/* aparición suave para lo que se monta de golpe, como los cambios de vista, las barras y los diálogos */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.fade-in {
+  animation: fade-in 0.6s ease-out backwards;
+}
+
+/* todo lo que se toca cambia con suavidad, sin saltos de color ni de sombra */
+@layer base {
+  button,
+  a,
+  [role='button'],
+  [role='checkbox'],
+  [role='switch'],
+  [role='option'],
+  input,
+  summary {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: 300ms;
+    transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+}
+
+/* al cambiar de tema, los colores se funden en lugar de cambiar de un golpe */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition-property: background-color, color, border-color, fill, stroke, box-shadow, opacity, transform !important;
+  transition-duration: 0.45s !important;
+}
+
+/* nada se ve hasta que las tipografías cargan, así el texto no cambia de letra de golpe */
+#root {
+  opacity: 0;
+}
+html.ready #root {
+  opacity: 1;
+  transition: opacity 0.25s ease-out;
+}
+
+/* las animaciones de entrada esperan a que la página sea visible, para que se vean enteras */
+html:not(.ready) .rise,
+html:not(.ready) .fade-in {
+  animation-play-state: paused;
+}
+
+/* los colores de cualquier elemento cambian con suavidad, también en los hover que no usan clases de transición */
+*,
+*::before,
+*::after {
+  transition-property: color, background-color, border-color, box-shadow, fill, stroke;
+  transition-duration: 300ms;
+  transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* y lo que mueve, escala o aclara al pasar el cursor también se desliza */
+[class*='hover:'],
+[class*='group-hover:'] {
+  transition-property: color, background-color, border-color, box-shadow, fill, stroke, opacity, transform;
+  transition-duration: 300ms;
+  transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* las imágenes de la página no se arrastran */
+img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* velo de los diálogos, donde el desenfoque y el tinte se animan por separado porque el desenfoque no se funde con la opacidad */
+.veil {
+  background-color: rgb(0 0 0 / 0);
+  -webkit-backdrop-filter: blur(0px);
+  backdrop-filter: blur(0px);
+  transition-property: background-color, backdrop-filter, -webkit-backdrop-filter;
+  transition-duration: 450ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.veil.on {
+  background-color: rgb(20 8 10 / 0.28);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+/* las filas largas que quedan fuera de pantalla no se dibujan hasta que hacen falta */
+.row-lazy {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 68px;
+}
