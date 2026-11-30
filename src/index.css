@@ -171,7 +171,7 @@ h3,
   color: transparent;
   animation:
     land 3.6s cubic-bezier(0.65, 0, 0.35, 1) 1,
-    shine 3.6s ease-in-out infinite;
+    shine 2.6s ease-in-out infinite;
 }
 /* sobre fondo claro un blanco puro se confundiría con la página, y por eso el brillo es un rosa muy claro */
 .shine {
