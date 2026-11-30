@@ -151,6 +151,35 @@ h3,
   animation: land 3.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
+/* un brillo claro recorre la palabra de izquierda a derecha y descansa un momento antes de repetirse.
+   el degradado se recorta con la forma de las letras, así que solo se ve dentro del texto */
+@keyframes shine {
+  0% {
+    background-position: 100% 0;
+  }
+  55%,
+  100% {
+    background-position: 0% 0;
+  }
+}
+.shine {
+  background-image: linear-gradient(105deg, rgb(var(--brand)) 42%, var(--shine) 50%, rgb(var(--brand)) 58%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation:
+    land 3.6s cubic-bezier(0.65, 0, 0.35, 1) infinite,
+    shine 3.6s ease-in-out infinite;
+}
+/* sobre fondo claro un blanco puro se confundiría con la página, y por eso el brillo es un rosa muy claro */
+.shine {
+  --shine: #ffd3d6;
+}
+[data-theme='dark'] .shine {
+  --shine: #fff;
+}
+
 @keyframes rise {
   from {
     opacity: 0;

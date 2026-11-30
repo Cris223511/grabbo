@@ -4,6 +4,13 @@ Este documento recoge los cambios importantes de Grabbo, de la versión más rec
 
 El formato sigue la convención de [Keep a Changelog](https://keepachangelog.com/es/) y el versionado es [semántico](https://semver.org/lang/es/). El primer número marca los cambios mayores, el segundo las funciones nuevas y el tercero las correcciones.
 
+## 2.1.1 (2026-11-29)
+
+- **Título de la portada.** La palabra «gratis» muestra un brillo que la recorre de izquierda a derecha.
+- **README.** Se reescribe en español y en inglés con una redacción más formal, y las características pasan al inicio del documento.
+- **Capturas.** Se actualizan con el tirador para reordenar, la calidad inicial de 1080p y los textos vigentes.
+- **Portada.** El tercer punto indica que no hay que instalar programas ni crear una cuenta.
+
 ## 2.1.0 (2026-11-29)
 
 - **Orden de la lista.** Cada fila tiene un tirador para arrastrarla a otra posición, o moverla con las flechas arriba y abajo. El zip numera los archivos en ese orden.

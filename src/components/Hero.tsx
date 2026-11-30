@@ -29,7 +29,7 @@ export function Hero() {
         <h1 className="font-display text-[1.9rem] font-extrabold leading-[1.08] min-[420px]:text-[2.2rem] sm:text-[3rem] lg:-mx-24 lg:text-[3.8rem]">
           <span className="block [text-wrap:balance] lg:whitespace-nowrap">{t('hero.titleA')}</span>
           <span className="block [text-wrap:balance]">
-            <span className="land text-brand">{t('hero.titleLand')}</span> {t('hero.titleB')}
+            <span className="land shine text-brand">{t('hero.titleLand')}</span> {t('hero.titleB')}
           </span>
         </h1>
         <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-muted [text-wrap:balance]">{t('hero.subtitle')}</p>
