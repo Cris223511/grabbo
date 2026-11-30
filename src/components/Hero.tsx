@@ -2,7 +2,6 @@ import { useRef, useState } from 'react'
 import { ArrowRight, ClipboardPaste, Gauge, Link2, ListVideo, Loader2, Unlock } from 'lucide-react'
 import { Collapse } from './Collapse'
 import { useDict, useT } from '../i18n'
-import { useEngine } from '../store/engine'
 import { useWorkspace } from '../store/workspace'
 import { parseYouTubeLink, splitLinks } from '../../shared/youtube'
 import type { FailCode } from '../lib/api'
@@ -27,13 +26,13 @@ export function Hero() {
       <div className="relative mx-auto max-w-3xl px-4 pb-16 pt-14 text-center sm:px-6 sm:pt-20">
         {/* en pantallas anchas el título ocupa dos líneas y sobresale un poco del bloque de texto. en las estrechas
             la primera frase se reparte en dos renglones parejos, para que no quede una palabra suelta */}
-        <h1 className="font-display text-[2.3rem] font-extrabold leading-[1.05] sm:text-[3.3rem] lg:-mx-24 lg:text-[3.8rem]">
+        <h1 className="font-display text-[1.9rem] font-extrabold leading-[1.08] min-[420px]:text-[2.2rem] sm:text-[3rem] lg:-mx-24 lg:text-[3.8rem]">
           <span className="block [text-wrap:balance] lg:whitespace-nowrap">{t('hero.titleA')}</span>
-          <span className="block">
+          <span className="block [text-wrap:balance]">
             <span className="land text-brand">{t('hero.titleLand')}</span> {t('hero.titleB')}
           </span>
         </h1>
-        <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-muted">{t('hero.subtitle')}</p>
+        <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-muted [text-wrap:balance]">{t('hero.subtitle')}</p>
 
         <LinkBar className="mt-10" />
         <p className="mt-4 text-sm text-muted">{t('hero.hint')}</p>
@@ -78,11 +77,6 @@ export function LinkBar({ className = '', onDone }: { className?: string; onDone
     }
     setError(null)
     const fail = await add(value)
-    if (fail === 'offline') {
-      void useEngine.getState().check()
-      useEngine.getState().openHelp()
-      return
-    }
     if (fail) {
       setError(fail)
       setShaking(true)

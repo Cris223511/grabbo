@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react'
 import { CookieBanner } from './components/CookieBanner'
-import { AddModal, CookieModal, EngineModal, PreviewModal } from './components/Dialogs'
+import { AddModal, CookieModal, PreviewModal } from './components/Dialogs'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { Hero } from './components/Hero'
-import { Formats, HowItWorks, Motor } from './components/Sections'
+import { Formats, HowItWorks } from './components/Sections'
 import { TooltipLayer } from './components/TooltipLayer'
 import { Workspace } from './components/Workspace'
 import { useT } from './i18n'
 import { scrollTopNow, startLenis } from './lib/lenis'
 import { restoreSession, startPersisting } from './lib/persist'
-import { startEngineWatch, useEngine } from './store/engine'
 import { useUi } from './store/ui'
 import { useWorkspace } from './store/workspace'
 
@@ -18,8 +17,6 @@ export default function App() {
   const t = useT()
   const lang = useUi((s) => s.lang)
   const empty = useWorkspace((s) => s.order.length === 0)
-  const online = useEngine((s) => s.status === 'online')
-  const helpOpen = useEngine((s) => s.helpOpen)
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -31,15 +28,7 @@ export default function App() {
     startLenis()
     restoreSession()
     startPersisting()
-    startEngineWatch()
   }, [])
-
-  // en cuanto el motor responde, la ventana de ayuda se despide sola
-  useEffect(() => {
-    if (!online || !helpOpen) return
-    const id = window.setTimeout(() => useEngine.getState().closeHelp(), 1400)
-    return () => window.clearTimeout(id)
-  }, [online, helpOpen])
 
   // al pasar de la portada al espacio de trabajo (y al revés) la vista anterior se desvanece antes de que entre la nueva
   const view = empty ? 'hero' : 'work'
@@ -65,12 +54,10 @@ export default function App() {
         </div>
         <HowItWorks />
         <Formats />
-        <Motor />
       </main>
       <Footer />
       <PreviewModal />
       <AddModal />
-      <EngineModal />
       <CookieModal />
       <CookieBanner />
       <TooltipLayer />

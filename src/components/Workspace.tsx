@@ -66,8 +66,7 @@ export function Workspace() {
           finished++
           sum += 100
         } else {
-          // lo que falta después de bajar (unir o convertir) se cuenta como el último tramo
-          sum += job.state === 'processing' ? 97 : job.percent * 0.95
+          sum += job.percent
           speed += job.speed ?? 0
         }
       }

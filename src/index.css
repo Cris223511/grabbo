@@ -1,5 +1,5 @@
-@import '@fontsource-variable/bricolage-grotesque/wdth.css';
-@import '@fontsource-variable/instrument-sans/index.css';
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/onest/index.css';
 @import 'lenis/dist/lenis.css';
 
 @tailwind base;
@@ -55,7 +55,7 @@
 
 @layer base {
   html {
-    font-family: 'Instrument Sans Variable', system-ui, sans-serif;
+    font-family: 'Onest Variable', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -67,8 +67,8 @@
   h1,
   h2,
   h3 {
-    font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
-    letter-spacing: -0.02em;
+    font-family: 'Archivo Variable', system-ui, sans-serif;
+    letter-spacing: -0.025em;
   }
   ::selection {
     background: rgb(var(--brand) / 0.25);
@@ -84,6 +84,14 @@
   input::placeholder {
     color: rgb(var(--muted) / 0.75);
   }
+}
+
+/* los títulos usan archivo un poco ensanchada, que les da un aire de cartel sin gritar */
+h1,
+h2,
+h3,
+.font-display {
+  font-stretch: 112%;
 }
 
 @layer components {
@@ -199,36 +207,6 @@
 }
 .shake {
   animation: shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97);
-}
-
-@keyframes pulse-ring {
-  0% {
-    transform: scale(0.8);
-    opacity: 0.7;
-  }
-  100% {
-    transform: scale(2.2);
-    opacity: 0;
-  }
-}
-.pulse-ring {
-  animation: pulse-ring 1.8s ease-out infinite;
-}
-
-/* el punto que recorre el cable entre la página, el motor y youtube */
-@keyframes wire {
-  0% {
-    left: 0;
-    opacity: 0;
-  }
-  15%,
-  85% {
-    opacity: 1;
-  }
-  100% {
-    left: calc(100% - 10px);
-    opacity: 0;
-  }
 }
 
 @keyframes float {

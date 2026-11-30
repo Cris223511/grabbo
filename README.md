@@ -7,7 +7,7 @@
 <p align="center">
   <b>Descarga videos y listas completas de YouTube en el formato y la calidad que elijas.</b> Pegas el enlace,
   ves las calidades que el video tiene de verdad y guardas el archivo, o toda la lista en un .zip.
-  <i>El trabajo lo hace un motor que corre en tu propio equipo: sin colas, sin anuncios y sin planes de pago.</i>
+  <i>Todo ocurre en la página: sin instalar nada, sin anuncios y sin planes de pago.</i>
 </p>
 
 <p align="center">
@@ -29,8 +29,6 @@
 
 **[grabbo-gold.vercel.app](https://grabbo-gold.vercel.app)**
 
-La página está publicada, pero necesita el motor encendido en tu equipo para descargar. Los pasos están en [Empezar](#empezar).
-
 <p align="center">
   <img src="assets/screenshots/inicio.png" alt="pantalla de inicio de Grabbo" width="49%">
   <img src="assets/screenshots/lista.png" alt="lista de reproducción a medio descargar" width="49%">
@@ -38,34 +36,44 @@ La página está publicada, pero necesita el motor encendido en tu equipo para d
 
 ## Cómo funciona
 
-Grabbo tiene dos partes. La **página** es el panel de control: ahí pegas el enlace, eliges formato y calidad y sigues el avance. El **motor** es un programa pequeño que enciendes en tu computadora y que hace el trabajo real con [yt-dlp](https://github.com/yt-dlp/yt-dlp) y [FFmpeg](https://ffmpeg.org/): consulta a YouTube, descarga las pistas, las une y te entrega el archivo.
+Grabbo es una sola página con dos funciones de servidor detrás, publicadas en Vercel. La primera consulta a YouTube qué calidades tiene un video o qué videos tiene una lista. La segunda descarga: trae las pistas con [yt-dlp](https://github.com/yt-dlp/yt-dlp), las une o las convierte con [FFmpeg](https://ffmpeg.org/) y envía el archivo al navegador.
 
-Está separado así por una razón práctica. YouTube bloquea las direcciones de los servidores compartidos y los servicios en la nube cortan cualquier tarea larga, y por eso las webs de descarga limitan la calidad o cobran por ella. Un motor en tu equipo usa tu conexión de casa, no tiene tope de tiempo ni de tamaño y no le cuesta nada a nadie.
+Las funciones de Vercel no guardan nada entre un pedido y el siguiente, así que cada descarga viaja en **una sola respuesta**. Primero llegan los avisos de avance y después, por el mismo canal, los bytes del archivo. La página los separa, muestra el progreso y junta el archivo para guardarlo.
 
-## Empezar
+Los archivos que caben en el disco de la función se arman completos antes de enviarse. Los más pesados siguen otro camino: el sonido se baja primero y la imagen pasa directo de YouTube a FFmpeg y de FFmpeg al navegador, sin tocar el disco. Así el tamaño deja de depender del servidor.
 
-Hace falta **Node.js 20** o superior y **FFmpeg**. En Windows se instalan los dos con una línea:
+## Publicar tu propia copia
 
-```
-winget install OpenJS.NodeJS.LTS Gyan.FFmpeg
-```
+YouTube rechaza a los servidores en la nube salvo que el pedido lleve una sesión iniciada. Por eso el servidor necesita las cookies de una cuenta de Google. Conviene usar una cuenta secundaria, no la personal.
 
-Después, se descarga el proyecto y se enciende el motor:
+1. Haz un *fork* del repositorio e impórtalo en [Vercel](https://vercel.com/). No hay que cambiar ningún ajuste del proyecto.
+2. En una ventana de incógnito, inicia sesión en YouTube con la cuenta secundaria, abre `https://www.youtube.com/robots.txt` y exporta las cookies en formato Netscape con una extensión como *Get cookies.txt LOCALLY*. Cierra la ventana sin cerrar la sesión.
+3. Convierte el archivo a base64 y guárdalo en Vercel como variable de entorno `YT_COOKIES`, marcada como sensible:
+
+   ```
+   base64 -w0 cookies.txt
+   ```
+
+4. Vuelve a desplegar. El archivo de cookies no debe subirse nunca al repositorio.
+
+Las cookies caducan cada cierto tiempo. Cuando YouTube empiece a rechazar las consultas, se repiten los pasos 2 a 4.
+
+## Desarrollo local
+
+Hace falta **Node.js 20** o superior. FFmpeg viene incluido como dependencia y yt-dlp se descarga solo la primera vez.
 
 ```
 git clone https://github.com/Cris223511/grabbo.git
 cd grabbo
 npm install
-npm start
+npm run dev
 ```
 
-`npm start` compila la página y enciende el motor. Con eso Grabbo queda disponible en **http://localhost:8787**. La primera vez el motor descarga yt-dlp por su cuenta, y después lo actualiza solo una vez al día.
-
-Si la página está publicada en internet (por ejemplo en Vercel), basta con `npm run motor`: el sitio detecta el motor encendido en tu equipo y lo usa. La primera vez el navegador puede pedir permiso para que la página se conecte con programas locales.
+`npm run dev` levanta la página con recarga en caliente y un servidor local que atiende las mismas rutas que en Vercel son funciones. Desde una conexión de casa YouTube no pide cookies, así que no hay nada más que configurar.
 
 ## Características
 
-- **Solo calidades reales.** Cada video muestra las resoluciones que de verdad ofrece, de 144p a 8K, con sus cuadros por segundo, su códec y su peso aproximado. No se puede elegir una calidad que el video no tiene.
+- **Solo calidades reales.** Cada video muestra las resoluciones que de verdad ofrece, de 144p a 4K y más, con sus cuadros por segundo, su códec y su peso aproximado. No se puede elegir una calidad que el video no tiene.
 - **Ocho formatos.** Video en MP4, MKV y WebM. Audio en MP3, M4A, WAV, FLAC y Opus.
 - **Sin pérdida de calidad.** El video se une en el contenedor elegido sin volver a codificarse. M4A y Opus entregan la pista de audio original de YouTube tal como viene.
 - **Listas de reproducción completas.** Se listan todos los videos con miniatura y duración, y cada fila se puede marcar, quitar o ajustar por separado. Los videos privados o eliminados se omiten y se avisa cuántos fueron.
@@ -74,7 +82,7 @@ Si la página está publicada en internet (por ejemplo en Vercel), basta con `np
 - **Guardado flexible.** Un video se guarda solo al terminar. Con varios se puede guardar todo en un .zip que respeta el orden de la lista, todos seguidos o uno por uno.
 - **Vista previa.** Cada video se abre en una ventana con su miniatura, el reproductor y la lista de calidades disponibles.
 - **Avance en vivo.** Porcentaje, velocidad y tiempo restante por video y de la tanda completa, con cancelación en cualquier momento.
-- **La lista no se pierde.** Al recargar la página sigue ahí, con los archivos que ya estaban listos.
+- **La lista no se pierde.** Al recargar la página sigue ahí con lo elegido en cada video. Los archivos ya descargados viven en la pestaña y hay que guardarlos antes de recargar.
 - **Español e inglés,** con tema claro y oscuro.
 
 <p align="center">
@@ -83,7 +91,7 @@ Si la página está publicada en internet (por ejemplo en Vercel), basta con `np
 
 ## Cómo se elige la calidad
 
-YouTube no guarda un archivo por calidad. Guarda pistas de imagen y pistas de sonido por separado, en varios códecs, y solo a partir de ahí se arma el video. El motor lee esa lista y construye una escalera por cada formato de salida:
+YouTube no guarda un archivo por calidad. Guarda pistas de imagen y pistas de sonido por separado, en varios códecs, y solo a partir de ahí se arma el video. El servidor lee esa lista y construye una escalera por cada formato de salida:
 
 - En **MP4** manda la compatibilidad. Se usa H.264 con audio AAC mientras exista (hasta 1080p) y por encima AV1 o VP9, que es lo único que YouTube ofrece en 2K, 4K y 8K.
 - En **MKV** manda la eficiencia. Se toma AV1 o VP9 con el mejor audio disponible.
@@ -91,27 +99,31 @@ YouTube no guarda un archivo por calidad. Guarda pistas de imagen y pistas de so
 
 Entre varias pistas de la misma resolución se prefiere la versión sin HDR, que se ve bien en cualquier pantalla, y la de más cuadros por segundo. En videos doblados se conserva el idioma original.
 
+## Límites
+
+Son los del plan gratuito de Vercel, y conviene conocerlos:
+
+- **Cinco minutos por descarga.** La función se corta a los 300 segundos. En ese tiempo tiene que bajar el video de YouTube y terminar de enviártelo, así que con una conexión lenta un archivo muy pesado puede no llegar entero. La página lo avisa y sugiere una calidad menor.
+- **Archivos muy pesados.** Los videos que no caben en el disco de la función se envían en MP4 fragmentado, que reproduce en cualquier navegador y reproductor actual. En MKV y WebM esos archivos salen sin índice de búsqueda, y algunos reproductores no muestran su duración.
+- **WAV y FLAC de videos largos.** Convertir necesita el archivo completo en disco. Si no cabe, el formato no se ofrece para ese video.
+- **Los archivos viven en la pestaña** hasta que los guardas. Una lista larga en alta calidad ocupa memoria y disco del navegador.
+
 ## Seguridad y privacidad
 
-> **Nada pasa por servidores ajenos.** La página habla únicamente con el motor de tu equipo, y el motor habla con YouTube. No hay cuentas, seguimiento ni analítica.
-
-- El motor escucha solo en `127.0.0.1`, de modo que no es visible desde la red.
-- Solo acepta pedidos de la propia página, de la versión local y del sitio publicado. Cualquier otra web recibe un rechazo.
-- Comprueba a quién va dirigida cada petición, lo que corta los ataques que apuntan un dominio ajeno hacia tu equipo.
-- Los enlaces se validan en la página y otra vez en el motor. Solo se aceptan identificadores de YouTube.
-- Los archivos viven en una carpeta temporal, se borran a las dos horas y también al apagar el motor.
-- El sitio publicado lleva cabeceras de seguridad y una política de contenido estricta.
+- No hay cuentas, seguimiento ni analítica. Los videos pasan por el servidor solo mientras dura la descarga y no se conservan.
+- Las funciones solo atienden a su propia página. Un pedido que llega desde otro sitio se rechaza.
+- Los enlaces se validan en la página y otra vez en el servidor. Solo se aceptan identificadores de YouTube.
+- Las cookies de YouTube viven como variable sensible en Vercel y nunca llegan al navegador ni al repositorio.
+- El sitio lleva cabeceras de seguridad y una política de contenido estricta.
 
 ## Configuración
 
-Todo funciona sin configurar nada. Estas variables de entorno son opcionales:
-
 | Variable | Para qué sirve |
 | -------- | -------------- |
-| `GRABBO_PORT` | Puerto del motor. Por defecto `8787`. |
-| `GRABBO_ORIGINS` | Direcciones adicionales desde las que la página puede usar el motor, separadas por comas. Hace falta si publicas el sitio en un dominio propio. |
-| `GRABBO_COOKIES_FROM_BROWSER` | Navegador del que tomar tu sesión de YouTube (`chrome`, `edge`, `firefox`). Sirve para videos con restricción de edad o cuando YouTube pide comprobar que no eres un robot. |
-| `GRABBO_FFMPEG` | Carpeta donde está FFmpeg, si no está en el PATH. |
+| `YT_COOKIES` | Cookies de una sesión de YouTube en formato Netscape, codificadas en base64. Imprescindible en Vercel y opcional en local. |
+| `GRABBO_ORIGINS` | Direcciones adicionales desde las que se aceptan pedidos, separadas por comas. |
+| `GRABBO_PORT` | Puerto del servidor local de desarrollo. Por defecto `8787`. |
+| `GRABBO_FFMPEG` | Ruta de un FFmpeg propio, si no quieres usar el incluido. |
 
 ## Tecnologías
 
@@ -120,27 +132,27 @@ Todo funciona sin configurar nada. Estas variables de entorno son opcionales:
 | Interfaz | [React 18](https://react.dev/) y [TypeScript 5](https://www.typescriptlang.org/) | La página, con tipado estricto |
 | Empaquetado | [Vite 5](https://vite.dev/) | Servidor de desarrollo y build de producción |
 | Estilos | [Tailwind CSS](https://tailwindcss.com/) | El diseño y el tema claro u oscuro |
-| Motor | [Node.js](https://nodejs.org/) | Servidor local, cola de descargas y avance |
+| Servidor | [Funciones de Vercel](https://vercel.com/docs/functions) sobre [Node.js](https://nodejs.org/) | Consultar y descargar, sin estado entre pedidos |
 | Descarga | [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Consultar a YouTube y bajar las pistas |
-| Unión y conversión | [FFmpeg](https://ffmpeg.org/) | Unir imagen y sonido, y convertir el audio |
-| Archivos zip | [archiver](https://github.com/archiverjs/node-archiver) | Empaquetar una lista entera sin cargarla en memoria |
-| Despliegue | [Vercel](https://vercel.com/) | Solo la página, como sitio estático |
+| Unión y conversión | [FFmpeg](https://ffmpeg.org/), con [ffmpeg-static](https://github.com/eugeneware/ffmpeg-static) | Unir imagen y sonido, y convertir el audio |
+| Archivos zip | [client-zip](https://github.com/Touffy/client-zip) | Empaquetar una lista entera en el navegador |
+| Despliegue | [Vercel](https://vercel.com/) | La página y sus funciones |
 
 ## Comandos
 
 | Comando | Qué hace |
 | ------- | -------- |
-| `npm start` | Compila la página y enciende el motor en `http://localhost:8787`. |
-| `npm run motor` | Enciende solo el motor. |
-| `npm run dev` | Servidor de desarrollo de la página, con recarga en caliente. |
+| `npm run dev` | Página con recarga en caliente y servidor local, los dos a la vez. |
+| `npm start` | Compila la página y la sirve junto al servidor local en `http://localhost:8787`. |
 | `npm run build` | Comprueba los tipos y genera la versión de producción en `dist`. |
 | `npm test` | Corre los tests automáticos. |
 
 ## Estructura
 
 ```
-engine/   el motor: servidor local, consultas, escalera de calidades y cola de descargas
-shared/   lo que comparten la página y el motor: lectura de enlaces y tipos de la api
+api/      las dos funciones de vercel, que solo apuntan a server/
+server/   consultas, escalera de calidades, descarga y servidor local de desarrollo
+shared/   lo que comparten la página y el servidor: lectura de enlaces y tipos de la api
 src/      la página: componentes, estado, textos en español e inglés
 tests/    pruebas de la lectura de enlaces y de la elección de calidades
 ```

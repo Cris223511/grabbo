@@ -1,11 +1,8 @@
-// las secciones informativas que van debajo de la zona de descarga: cómo funciona, los formatos y el motor.
+// las secciones informativas que van debajo de la zona de descarga: cómo funciona y los formatos.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Check, ClipboardPaste, FolderDown, Globe, HardDrive, MonitorSmartphone, Music, Power, SlidersHorizontal, Video } from 'lucide-react'
-import { EnginePill } from './Header'
-import { useDict, useT } from '../i18n'
-import { scrollToTarget } from '../lib/lenis'
-import { useEngine } from '../store/engine'
+import { ClipboardPaste, FolderDown, Music, SlidersHorizontal, Video } from 'lucide-react'
+import { useDict } from '../i18n'
 import { useSettings } from '../store/settings'
 import { AUDIO_FORMATS, isVideoFormat, VIDEO_FORMATS, type OutputFormat } from '../../shared/types'
 
@@ -84,11 +81,8 @@ export function Formats() {
   const current = useSettings((s) => s.format)
   const setFormat = useSettings((s) => s.setFormat)
 
-  // cada tarjeta deja elegido su formato y sube hasta la zona de descarga
-  const choose = (f: OutputFormat) => {
-    setFormat(f)
-    scrollToTarget(0)
-  }
+  // cada tarjeta deja elegido su formato, sin mover la página de donde está
+  const choose = (f: OutputFormat) => setFormat(f)
 
   return (
     <section id="formatos" className="mx-auto max-w-5xl scroll-mt-24 px-4 py-16 sm:px-6">
@@ -121,82 +115,5 @@ export function Formats() {
         })}
       </div>
     </section>
-  )
-}
-
-export function Motor() {
-  const t = useT()
-  const { motor } = useDict()
-  const status = useEngine((s) => s.status)
-  const openHelp = useEngine((s) => s.openHelp)
-  const online = status === 'online'
-
-  return (
-    <section id="motor" className="mx-auto max-w-5xl scroll-mt-24 px-4 py-16 sm:px-6">
-      <Reveal>
-        <div className="relative overflow-hidden rounded-[2rem] border border-line bg-surface p-6 shadow-card sm:p-10">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0"
-            style={{ background: 'radial-gradient(45% 90% at 100% 0%, rgb(var(--brand) / 0.12), transparent 70%)' }}
-          />
-          <div className="relative grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:items-center">
-            <div>
-              <h2 className="font-display text-3xl font-extrabold sm:text-4xl">{motor.title}</h2>
-              <p className="mt-3 leading-relaxed text-muted">{motor.text}</p>
-              <ul className="mt-6 space-y-3">
-                {motor.points.map((p) => (
-                  <li key={p} className="flex items-start gap-3">
-                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-white">
-                      <Check size={12} strokeWidth={3.5} />
-                    </span>
-                    <span className="leading-relaxed">{p}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-7 flex flex-wrap items-center gap-3">
-                <button className="btn-primary h-12 px-6" onClick={openHelp}>
-                  <Power size={18} /> {motor.button}
-                </button>
-                <EnginePill always />
-              </div>
-            </div>
-
-            {/* el recorrido de un pedido: la página lo envía al motor, y el motor habla con youtube y entrega el archivo */}
-            <div className="live flex items-center justify-between gap-2 rounded-3xl border border-line bg-sunken p-5 sm:p-6" aria-hidden>
-              <Node icon={<MonitorSmartphone size={22} />} label="Grabbo" />
-              <Wire active={online} />
-              <Node icon={<HardDrive size={22} />} label={t('footer.cols.0.links.3')} strong pulse={!online} />
-              <Wire active={online} delay="1.2s" />
-              <Node icon={<Globe size={22} />} label="YouTube" />
-            </div>
-          </div>
-        </div>
-      </Reveal>
-    </section>
-  )
-}
-
-function Node({ icon, label, strong = false, pulse = false }: { icon: ReactNode; label: string; strong?: boolean; pulse?: boolean }) {
-  return (
-    <div className="flex w-20 shrink-0 flex-col items-center gap-2 text-center">
-      <span className={`relative grid h-14 w-14 place-items-center rounded-2xl shadow-card ${strong ? 'bg-brand text-white' : 'bg-surface text-brand'}`}>
-        {pulse && <span className="pulse-ring absolute inset-0 rounded-2xl bg-brand" />}
-        <span className="relative">{icon}</span>
-      </span>
-      <span className="text-xs font-semibold text-muted">{label}</span>
-    </div>
-  )
-}
-
-/** el cable entre dos nodos, con un punto que viaja cuando el motor está encendido */
-function Wire({ active, delay = '0s' }: { active: boolean; delay?: string }) {
-  return (
-    <div className="relative -mt-6 h-0.5 min-w-4 flex-1 rounded-full bg-line">
-      <span
-        className={`absolute -top-1 h-2.5 w-2.5 rounded-full bg-brand transition-opacity duration-500 ${active ? 'opacity-100' : 'opacity-0'}`}
-        style={{ animation: `wire 2.4s ease-in-out ${delay} infinite` }}
-      />
-    </div>
   )
 }

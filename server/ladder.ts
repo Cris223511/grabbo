@@ -2,7 +2,7 @@
 // y qué bitrates existen de verdad para cada formato de salida, y qué pistas exactas hay que bajar para
 // cada una. es lógica pura, sin red ni disco, para poder probarla con datos fijos.
 
-import { AUDIO_FORMATS, OUTPUT_FORMATS, VIDEO_FORMATS, type AudioFormat, type Codec, type OutputFormat, type Quality, type VideoFormat } from '../shared/types'
+import { AUDIO_FORMATS, OUTPUT_FORMATS, VIDEO_FORMATS, type AudioFormat, type Codec, type OutputFormat, type Quality, type VideoFormat } from '../shared/types.js'
 
 /** los campos de una pista de yt-dlp que interesan. casi todos pueden faltar según el video */
 export interface RawFormat {
@@ -32,6 +32,10 @@ export interface Plan {
   selector: string
   /** bitrate al que se codifica el audio, o null cuando la pista se copia tal cual o el formato no pierde nada */
   recodeKbps: number | null
+  /** cuando la imagen y el sonido vienen en pistas separadas, sus identificadores, para poder bajarlas sin unirlas */
+  tracks: [string, string] | null
+  /** bytes que hay que traer de youtube, cuando se pueden calcular */
+  download: number | null
 }
 
 export interface Ladder {
@@ -168,6 +172,8 @@ export function buildLadder(formats: RawFormat[], duration: number): Ladder {
           },
           selector: `${audio ? `${video.format_id}+${audio.format_id}` : video.format_id}/${fallback}`,
           recodeKbps: null,
+          tracks: audio ? [video.format_id, audio.format_id] : null,
+          download: audio ? sum(sizeOf(video, duration), sizeOf(audio, duration)) : sizeOf(video, duration),
         })
         continue
       }
@@ -179,6 +185,8 @@ export function buildLadder(formats: RawFormat[], duration: number): Ladder {
           quality: { value: h, size: sizeOf(whole, duration), fps: Math.round(whole.fps ?? 0) || undefined, codec: codecOf(whole.vcodec), hdr: isHdr(whole) || undefined },
           selector: `${whole.format_id}/${fallback}`,
           recodeKbps: null,
+          tracks: null,
+          download: sizeOf(whole, duration),
         })
       }
     }
@@ -190,9 +198,10 @@ export function buildLadder(formats: RawFormat[], duration: number): Ladder {
   const source = bestAudio ?? wholeBest ?? null
   if (source) {
     const pick = `${source.format_id}/ba/b`
+    const fromSource = sizeOf(source, duration)
     const estimate = (kbps: number) => (duration ? Math.round((kbps * 1000 * duration) / 8) : null)
     const recoded = (format: AudioFormat, list: number[]) => {
-      for (const kbps of list) add({ format, quality: { value: kbps, size: estimate(kbps), native: false }, selector: pick, recodeKbps: kbps })
+      for (const kbps of list) add({ format, quality: { value: kbps, size: estimate(kbps), native: false }, selector: pick, recodeKbps: kbps, tracks: null, download: fromSource })
     }
     // las pistas que ya vienen en el códec pedido se entregan tal cual, con su bitrate real
     const native = (format: AudioFormat, tracks: RawFormat[]) => {
@@ -201,7 +210,7 @@ export function buildLadder(formats: RawFormat[], duration: number): Ladder {
         const kbps = Math.round(rate(t))
         if (kbps <= 0 || seen.has(kbps)) continue
         seen.add(kbps)
-        add({ format, quality: { value: kbps, size: sizeOf(t, duration), native: true }, selector: `${t.format_id}/ba/b`, recodeKbps: null })
+        add({ format, quality: { value: kbps, size: sizeOf(t, duration), native: true }, selector: `${t.format_id}/ba/b`, recodeKbps: null, tracks: null, download: sizeOf(t, duration) })
       }
       return seen.size > 0
     }
@@ -210,8 +219,8 @@ export function buildLadder(formats: RawFormat[], duration: number): Ladder {
     if (!native('m4a', aac)) recoded('m4a', M4A_KBPS)
     if (!native('opus', opus)) recoded('opus', OPUS_KBPS)
     const wav = estimate(WAV_KBPS)
-    add({ format: 'wav', quality: { value: 0, size: wav, native: false }, selector: pick, recodeKbps: null })
-    add({ format: 'flac', quality: { value: 0, size: wav == null ? null : Math.round(wav * FLAC_RATIO), native: false }, selector: pick, recodeKbps: null })
+    add({ format: 'wav', quality: { value: 0, size: wav, native: false }, selector: pick, recodeKbps: null, tracks: null, download: fromSource })
+    add({ format: 'flac', quality: { value: 0, size: wav == null ? null : Math.round(wav * FLAC_RATIO), native: false }, selector: pick, recodeKbps: null, tracks: null, download: fromSource })
   }
 
   for (const f of AUDIO_FORMATS) options[f].sort((a, b) => b.value - a.value)

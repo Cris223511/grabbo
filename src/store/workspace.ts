@@ -1,8 +1,8 @@
-// la lista de trabajo: los videos añadidos, lo que se sabe de cada uno, y el estado de sus descargas en el motor.
+// la lista de trabajo: los videos añadidos, lo que se sabe de cada uno, y el estado de sus descargas.
 
 import { create } from 'zustand'
-import { api, ApiFailure, saveUrl, type FailCode } from '../lib/api'
-import { useEngine } from './engine'
+import { downloadZip } from 'client-zip'
+import { api, ApiFailure, saveBlob, type FailCode } from '../lib/api'
 import { useSettings } from './settings'
 import { parseYouTubeLink, playlistUrl, splitLinks, watchUrl, type ParsedLink } from '../../shared/youtube'
 import { resolveQuality, type JobStatus, type OutputFormat, type Pick, type Quality, type VideoInfo } from '../../shared/types'
@@ -20,7 +20,7 @@ export interface Item {
   /** calidad fijada en esta fila, o null si sigue a la general */
   pick: Pick | null
   job: JobStatus | null
-  /** lo que se pidió al crear el trabajo, para saber si sigue correspondiendo a lo elegido */
+  /** lo que se pidió al empezar la descarga, para saber si sigue correspondiendo a lo elegido */
   jobPick: Pick | null
   /** el navegador ya guardó el archivo */
   saved: boolean
@@ -56,7 +56,7 @@ interface WorkspaceState {
   cancel: () => void
   save: (id: string) => void
   saveSeparately: (ids: string[]) => Promise<void>
-  saveZip: (ids: string[]) => void
+  saveZip: (ids: string[]) => Promise<void>
 }
 
 export const ACTIVE = new Set<JobStatus['state']>(['queued', 'downloading', 'processing'])
@@ -100,7 +100,7 @@ const blank = (id: string, patch: Partial<Item> = {}): Item => ({
 const fromInfo = (info: VideoInfo): Partial<Item> => ({ title: info.title, channel: info.channel, duration: info.duration, info, infoState: 'ready', infoError: null })
 const failCode = (e: unknown): FailCode => (e instanceof ApiFailure ? e.code : 'unknown')
 
-// ---- consultas en segundo plano, de a pocas para no saturar al motor ----
+// ---- consultas en segundo plano, de a pocas para no saturar al servidor ----
 const PROBES = 3
 const probeQueue: string[] = []
 let probing = 0
@@ -115,10 +115,7 @@ function pumpProbes() {
       .info(watchUrl(id))
       .then((r) => r.kind === 'video' && patchItem(id, fromInfo(r.video)))
       .catch((e) => {
-        const code = failCode(e)
-        // con el motor apagado la fila queda pendiente y se vuelve a intentar cuando regrese
-        patchItem(id, code === 'offline' ? { infoState: 'idle' } : { infoState: 'error', infoError: code })
-        if (code === 'offline') void useEngine.getState().check()
+        patchItem(id, { infoState: 'error', infoError: failCode(e) })
       })
       .finally(() => {
         probing--
@@ -131,52 +128,119 @@ function patchItem(id: string, patch: Partial<Item>) {
   useWorkspace.setState((s) => (s.items[id] ? { items: { ...s.items, [id]: { ...s.items[id], ...patch } } } : s))
 }
 
-// ---- seguimiento de los trabajos ----
-let pollTimer = 0
+// ---- descargas ----
+// los archivos terminados viven en la página hasta que se guardan o se quita su fila
+const files = new Map<string, { blob: Blob; name: string }>()
+const running = new Map<string, AbortController>()
+const wanted = new Map<string, Pick>()
+const jobQueue: string[] = []
+/** descargas a la vez. cada una ocupa disco en el servidor, y con más de dos se estorban */
+const PARALLEL = 2
+// el avance de una fila junta dos tramos: lo que el servidor trae de youtube y lo que llega al navegador
+const SERVER_SHARE = 30
 
-function schedulePoll(delay = 700) {
-  if (pollTimer) return
-  pollTimer = window.setTimeout(async () => {
-    pollTimer = 0
-    const { items, order } = useWorkspace.getState()
-    const watching = order.filter((id) => isActive(items[id]))
-    if (watching.length === 0) return
-    try {
-      const found = new Map<string, JobStatus>()
-      // de a cien para que la dirección no crezca sin límite con listas largas
-      for (let i = 0; i < watching.length; i += 100) {
-        const ids = watching.slice(i, i + 100).map((id) => items[id].job!.id)
-        for (const j of (await api.jobs(ids)).jobs) found.set(j.id, j)
-      }
-      useWorkspace.setState((s) => {
-        const next = { ...s.items }
-        for (const id of watching) {
-          const it = next[id]
-          if (!it?.job) continue
-          // si el motor ya no conoce el trabajo es que se reinició, y la descarga se da por perdida
-          const fresh = found.get(it.job.id) ?? { ...it.job, state: 'error' as const, error: 'expired' as const }
-          next[id] = { ...it, job: fresh }
-        }
-        return { items: next }
-      })
-      afterPoll()
-    } catch {
-      void useEngine.getState().check()
-    }
-    schedulePoll()
-  }, delay)
+function patchJob(id: string, patch: Partial<JobStatus>) {
+  useWorkspace.setState((s) => {
+    const it = s.items[id]
+    return it?.job ? { items: { ...s.items, [id]: { ...it, job: { ...it.job, ...patch } } } } : s
+  })
+}
+
+function stopJob(id: string) {
+  running.get(id)?.abort()
+  running.delete(id)
+  wanted.delete(id)
+  const at = jobQueue.indexOf(id)
+  if (at >= 0) jobQueue.splice(at, 1)
+}
+
+function pumpJobs() {
+  while (running.size < PARALLEL && jobQueue.length > 0) {
+    const id = jobQueue.shift()!
+    if (useWorkspace.getState().items[id]?.job?.state === 'queued') void runJob(id)
+  }
 }
 
 /** una descarga de un solo video se guarda sola al terminar, sin pedir otro clic */
 let autoSave: string | null = null
-function afterPoll() {
-  const s = useWorkspace.getState()
-  if (!autoSave) return
-  const it = s.items[autoSave]
-  if (!it?.job || isActive(it)) return
-  const id = autoSave
-  autoSave = null
-  if (it.job.state === 'done') s.save(id)
+
+async function runJob(id: string) {
+  const job = useWorkspace.getState().items[id]?.job
+  if (!job) return
+  const ctrl = new AbortController()
+  running.set(id, ctrl)
+  let name = `${id}.${job.format}`
+  let total: number | null = null
+  let estimate = 0
+  let base = SERVER_SHARE
+  // la velocidad de llegada se mide por tramos, para no repintar la fila con cada trozo recibido
+  let markAt = 0
+  let markBytes = 0
+  try {
+    const blob = await api.download(
+      { videoId: id, format: job.format, pick: wanted.get(id) ?? 'max' },
+      ctrl.signal,
+      (e) => {
+        if (e.type === 'start') {
+          name = e.filename
+          estimate = e.quality.size ?? 0
+          patchJob(id, { state: 'downloading', quality: e.quality, filename: name })
+        } else if (e.type === 'progress') patchJob(id, { state: 'downloading', percent: (e.percent * SERVER_SHARE) / 100, speed: e.speed, eta: e.eta })
+        else if (e.type === 'processing') patchJob(id, { state: 'processing', percent: SERVER_SHARE, speed: null, eta: null })
+        else if (e.type === 'file') {
+          total = e.size
+          // un archivo que se arma mientras se envía no tuvo tramo previo en el servidor, y su avance es solo lo que llega
+          if (e.size === null) base = 0
+          markAt = performance.now()
+        }
+      },
+      (received) => {
+        const now = performance.now()
+        if (now - markAt < 300) return
+        const speed = ((received - markBytes) / (now - markAt)) * 1000
+        markAt = now
+        markBytes = received
+        // cuando el archivo se arma mientras se envía no se conoce su peso exacto, y sirve el estimado
+        const whole = total ?? Math.max(estimate, received)
+        const share = whole > 0 ? Math.min(1, received / whole) : 0
+        patchJob(id, {
+          state: 'downloading',
+          percent: Math.min(99.5, base + share * (100 - base)),
+          speed,
+          eta: speed > 0 && whole > received ? Math.round((whole - received) / speed) : null,
+        })
+      },
+    )
+    if (running.get(id) !== ctrl) return
+    files.set(id, { blob, name })
+    patchJob(id, { state: 'done', percent: 100, speed: null, eta: null, size: blob.size, filename: name })
+    if (autoSave === id) {
+      autoSave = null
+      useWorkspace.getState().save(id)
+    }
+  } catch (e) {
+    // si la descarga se cortó a propósito, quien la cortó ya dejó la fila como corresponde
+    if (running.get(id) !== ctrl) return
+    if (autoSave === id) autoSave = null
+    patchJob(id, { state: 'error', error: failCode(e) === 'offline' ? 'network' : (failCode(e) as JobStatus['error']), detail: e instanceof ApiFailure ? e.detail || null : null, speed: null, eta: null })
+  } finally {
+    if (running.get(id) === ctrl) running.delete(id)
+    pumpJobs()
+  }
+}
+
+/** nombres dentro del zip: numerados cuando vienen de una lista, y sin repetidos */
+function zipNames(names: string[], numbered: boolean): string[] {
+  const digits = String(names.length).length
+  const seen = new Map<string, number>()
+  return names.map((name, i) => {
+    const full = numbered ? `${String(i + 1).padStart(digits, '0')} - ${name}` : name
+    const times = (seen.get(full) ?? 0) + 1
+    seen.set(full, times)
+    if (times === 1) return full
+    const dot = full.lastIndexOf('.')
+    return `${full.slice(0, dot)} (${times})${full.slice(dot)}`
+  })
 }
 
 export const useWorkspace = create<WorkspaceState>((set, get) => ({
@@ -213,7 +277,6 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
           }
         } catch (e) {
           lastError = failCode(e)
-          if (lastError === 'offline') break
         }
       }
       return lastError
@@ -243,7 +306,8 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
     const gone = new Set(ids)
     const next = { ...items }
     for (const id of ids) {
-      if (next[id]?.job?.id) void api.cancel(next[id].job!.id)
+      stopJob(id)
+      files.delete(id)
       delete next[id]
     }
     const left = order.filter((id) => !gone.has(id))
@@ -291,16 +355,16 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
     for (const id of order) {
       const it = next[id]
       if (!isActive(it)) continue
-      void api.cancel(it.job!.id)
+      stopJob(id)
       next[id] = { ...it, job: null, jobPick: null }
     }
     set({ items: next, batch: [] })
   },
 
   save: (id) => {
-    const it = get().items[id]
-    if (it?.job?.state !== 'done') return
-    saveUrl(api.fileUrl(it.job.id))
+    const file = files.get(id)
+    if (!file || get().items[id]?.job?.state !== 'done') return
+    saveBlob(file.blob, file.name)
     patchItem(id, { saved: true })
   },
 
@@ -312,14 +376,17 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
     }
   },
 
-  saveZip: (ids) => {
-    const { items, source } = get()
-    const jobs = ids.filter((id) => items[id]?.job?.state === 'done').map((id) => items[id].job!.id)
-    if (jobs.length === 0) return
-    saveUrl(api.zipUrl(jobs, source?.title ?? 'Grabbo', source !== null))
+  saveZip: async (ids) => {
+    const { source } = get()
+    const ready = ids.filter((id) => files.has(id) && get().items[id]?.job?.state === 'done')
+    if (ready.length === 0) return
+    const names = zipNames(ready.map((id) => files.get(id)!.name), source !== null)
+    // los archivos ya vienen comprimidos, así que el zip solo los agrupa y se arma en un momento
+    const zip = await downloadZip(ready.map((id, i) => ({ name: names[i], input: files.get(id)!.blob, lastModified: new Date() }))).blob()
+    saveBlob(zip, `${(source?.title ?? 'Grabbo').replace(/[<>:"/\\|?*]/g, ' ').trim() || 'Grabbo'}.zip`)
     set((s) => {
       const next = { ...s.items }
-      for (const id of ids) if (next[id]?.job?.state === 'done') next[id] = { ...next[id], saved: true }
+      for (const id of ready) if (next[id]) next[id] = { ...next[id], saved: true }
       return { items: next }
     })
   },
@@ -347,29 +414,18 @@ async function submit(ids: string[], format: OutputFormat, globalPick: Pick) {
     const it = useWorkspace.getState().items[id]
     if (!it) continue
     const pick = it.pick ?? globalPick
-    // el trabajo anterior de la fila, en otro formato o calidad, ya no hace falta
-    if (it.job?.id) void api.cancel(it.job.id)
-    try {
-      // se envía la calidad ya resuelta cuando se conoce, y si no el motor la resuelve con la misma regla
-      const target = targetQuality(it, format, globalPick)
-      const job = await api.createJob({ videoId: id, format, pick: target ? target.value : pick })
-      patchItem(id, { job, jobPick: pick, saved: false })
-    } catch (e) {
-      const code = failCode(e)
-      if (code === 'offline') {
-        void useEngine.getState().check()
-        useEngine.getState().openHelp()
-        break
-      }
-      // el motor rechazó el pedido, y la fila lo muestra igual que cualquier otra descarga fallida
-      patchItem(id, {
-        job: { id: '', videoId: id, state: 'error', format, quality: null, percent: 0, speed: null, eta: null, size: null, filename: null, error: code, detail: null },
-        jobPick: pick,
-      })
-    }
-    schedulePoll(300)
+    // la descarga anterior de la fila, en otro formato o calidad, ya no hace falta
+    stopJob(id)
+    files.delete(id)
+    // se pide la calidad ya resuelta cuando se conoce, y si no el servidor la resuelve con la misma regla
+    const target = targetQuality(it, format, globalPick)
+    wanted.set(id, target ? target.value : pick)
+    patchItem(id, {
+      job: { videoId: id, state: 'queued', format, quality: target, percent: 0, speed: null, eta: null, size: null, filename: null, error: null, detail: null },
+      jobPick: pick,
+      saved: false,
+    })
+    jobQueue.push(id)
   }
+  pumpJobs()
 }
-
-/** vuelve a mirar los trabajos pendientes, por ejemplo al recuperar la sesión guardada */
-export const resumePolling = () => schedulePoll(100)

@@ -4,12 +4,11 @@ import { Collapse } from './Collapse'
 import { Logo } from './Logo'
 import { useDict, useT } from '../i18n'
 import { scrollToTarget } from '../lib/lenis'
-import { useEngine } from '../store/engine'
 import { useUi } from '../store/ui'
 import { REPO_URL } from '../config/site'
 
 /** secciones de la página, en el mismo orden que la primera columna del footer */
-export const SECTIONS = ['inicio', 'como-funciona', 'formatos', 'motor'] as const
+export const SECTIONS = ['inicio', 'como-funciona', 'formatos'] as const
 
 export function goToSection(id: string) {
   if (id === 'inicio') return scrollToTarget(0)
@@ -46,7 +45,6 @@ export function Header() {
         <nav className="hidden items-center gap-1 lg:flex">{links}</nav>
 
         <div className="flex items-center gap-1.5">
-          <EnginePill />
           <div className="flex rounded-xl border border-line bg-sunken p-0.5 text-xs font-bold" role="group" aria-label={t('nav.language')}>
             {(['es', 'en'] as const).map((l) => (
               <button
@@ -91,31 +89,5 @@ export function Header() {
         <nav className="flex flex-col gap-1 border-t border-line bg-surface px-4 py-3">{links}</nav>
       </Collapse>
     </header>
-  )
-}
-
-/** estado del motor siempre a la vista. al pulsarlo se abre la explicación de cómo encenderlo */
-export function EnginePill({ always = false }: { always?: boolean }) {
-  const t = useT()
-  const status = useEngine((s) => s.status)
-  const openHelp = useEngine((s) => s.openHelp)
-  const text = status === 'online' ? t('nav.engineOn') : status === 'offline' ? t('nav.engineOff') : t('nav.engineChecking')
-  const tone = status === 'online' ? 'bg-good' : status === 'offline' ? 'bg-brand' : 'bg-muted'
-
-  return (
-    <button
-      onClick={openHelp}
-      data-tip={always ? undefined : `${text}. ${t('nav.engineTip')}`}
-      aria-label={text}
-      className="inline-flex h-9 items-center gap-2 rounded-xl border border-line bg-surface px-2.5 text-xs font-semibold text-muted hover:bg-sunken hover:text-ink"
-    >
-      <span className="relative grid h-2.5 w-2.5 place-items-center">
-        {status === 'offline' && <span className={`pulse-ring absolute inset-0 rounded-full ${tone}`} />}
-        <span className={`relative h-2.5 w-2.5 rounded-full ${tone}`} />
-      </span>
-      <span key={status} className={`fade-in ${always ? '' : 'hidden md:inline'}`}>
-        {text}
-      </span>
-    </button>
   )
 }

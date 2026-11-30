@@ -23,5 +23,8 @@ Thumbs.db
 .vscode
 .idea
 
-# el ejecutable de yt-dlp se descarga solo al encender el motor
-engine/bin
+# el ejecutable de yt-dlp se descarga solo la primera vez que se usa
+server/bin
+
+# las cookies de youtube son privadas, viven solo como variable en vercel
+*cookies*.txt

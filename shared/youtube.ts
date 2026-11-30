@@ -1,4 +1,4 @@
-// lectura de enlaces de youtube. la usan tanto la página como el motor, así los dos entienden
+// lectura de enlaces de youtube. la usan tanto la página como el servidor, así los dos entienden
 // exactamente lo mismo cuando alguien pega un enlace de compartir, uno del navegador o solo el identificador.
 
 export type ParsedLink =

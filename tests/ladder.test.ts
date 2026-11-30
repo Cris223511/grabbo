@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildLadder, planKey, type RawFormat } from '../engine/ladder'
+import { buildLadder, planKey, type RawFormat } from '../server/ladder'
 import { resolveQuality } from '../shared/types'
 
 // un video típico: pistas separadas hasta 4K, una pista completa a 360p y el mosaico de miniaturas

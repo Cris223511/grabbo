@@ -1,16 +1,12 @@
 {
   "meta": {
     "title": "Grabbo | Download YouTube videos and playlists",
-    "description": "Paste a YouTube link and download the video or the whole playlist in the format and quality you choose."
+    "description": "Paste a YouTube link and download the video or the whole playlist in the format and quality you choose, with nothing to install."
   },
   "nav": {
     "theme": "Switch theme",
     "language": "Language",
-    "repo": "Code on GitHub",
-    "engineOn": "Engine running",
-    "engineOff": "Engine off",
-    "engineChecking": "Looking for the engine",
-    "engineTip": "See how to start the engine"
+    "repo": "Code on GitHub"
   },
   "hero": {
     "titleA": "Download YouTube videos",
@@ -26,15 +22,15 @@
     "points": [
       {
         "title": "Real qualities only",
-        "text": "Each video shows the resolutions it truly has, from 144p to 8K."
+        "text": "Each video shows only the resolutions it really has, up to 4K."
       },
       {
         "title": "Whole playlists",
         "text": "Paste a playlist and save everything as a .zip or video by video."
       },
       {
-        "title": "No limits, no accounts",
-        "text": "Your own computer does the work, so there are no queues, ads or paid plans."
+        "title": "Nothing to install",
+        "text": "Everything happens on this page. No accounts, no ads and no paid plans."
       }
     ]
   },
@@ -46,14 +42,14 @@
     "members": "It is for channel members only.",
     "live": "It is a live stream or a premiere that has not finished.",
     "region": "It is not available in your country.",
-    "bot": "YouTube asked to confirm you are not a robot. Wait a few minutes.",
-    "network": "Cannot reach YouTube. Check your connection.",
+    "bot": "YouTube rejected the request. Wait a few minutes and try again.",
+    "network": "Could not connect. Check your internet and try again.",
     "noFormat": "The video does not have this format.",
-    "ffmpeg": "FFmpeg is missing or failed while processing the file.",
+    "ffmpeg": "Processing the file failed. Try again.",
     "canceled": "Download canceled.",
-    "expired": "The engine restarted and the download was lost.",
     "unknown": "It could not be completed. Try again.",
-    "offline": "The engine is off."
+    "offline": "The server did not respond. Try again.",
+    "limit": "It is heavier or takes longer than the server allows. Try a lower quality."
   },
   "work": {
     "title": "Your download",
@@ -92,7 +88,7 @@
     "checking": "Checking qualities",
     "notInFormat": "Not available as {format}",
     "rowQuality": "Quality for this video",
-    "kept": "Your list is kept in this browser."
+    "kept": "Your list is kept in this browser. Files already downloaded are lost when the page reloads."
   },
   "status": {
     "queued": "Queued",
@@ -114,7 +110,7 @@
     "title": "Ready",
     "files_one": "{count} file",
     "files_other": "{count} files",
-    "detail": "{size} in total, waiting in the engine",
+    "detail": "{size} in total, ready to save",
     "saveZip": "Save all (.zip)",
     "saveSeparately": "Save separately",
     "saveSingle": "Save file",
@@ -137,24 +133,8 @@
     "qualities": "Qualities of this video as {format}",
     "none": "This video cannot be delivered as {format}.",
     "loading": "Checking qualities...",
-    "close": "Close"
-  },
-  "engine": {
-    "title": "Start the engine",
-    "text": "Grabbo downloads with a small program that runs on your computer. That is why it uses your own connection, has no limits and nothing goes through third-party servers.",
-    "steps": [
-      "Install Node.js 20 or newer and FFmpeg.",
-      "Download the project and enter its folder.",
-      "Install the dependencies and start the engine."
-    ],
-    "waiting": "Waiting for the engine...",
-    "connected": "Engine connected. You can download now.",
-    "copy": "Copy",
-    "copied": "Copied",
-    "permission": "The first time, the browser may ask permission for this page to connect to programs on your computer. It has to be accepted.",
-    "alt": "If the browser blocks the connection, open {url} with the engine running.",
-    "ffmpegMissing": "The engine is running but cannot find FFmpeg. On Windows install it with: winget install Gyan.FFmpeg",
-    "close": "Close"
+    "close": "Close",
+    "trimmed": "The highest qualities of this video are heavier than the server can prepare, so they are not listed."
   },
   "how": {
     "title": "How it works",
@@ -189,16 +169,6 @@
       "opus": "The most efficient original track, not converted."
     }
   },
-  "motor": {
-    "title": "The engine runs on your computer",
-    "text": "The page is only the control panel. An open source program you start on your computer is what talks to YouTube, downloads and converts.",
-    "points": [
-      "It uses your connection, so YouTube does not block it the way it blocks shared servers.",
-      "It updates itself once a day to keep up with YouTube's changes.",
-      "It only takes orders from this page and only listens inside your computer."
-    ],
-    "button": "How to start it"
-  },
   "cookies": {
     "bannerTitle": "You decide what is stored",
     "bannerText": "Grabbo uses no advertising or tracking cookies. With your permission it remembers the chosen format and loads the YouTube player in previews.",
@@ -231,19 +201,38 @@
     "cols": [
       {
         "title": "Product",
-        "links": ["Download", "How it works", "Formats", "The engine"]
+        "links": [
+          "Download",
+          "How it works",
+          "Formats"
+        ]
       },
       {
         "title": "Project",
-        "links": ["Code on GitHub", "Report a problem", "Changelog", "Releases"]
+        "links": [
+          "Code on GitHub",
+          "Report a problem",
+          "Changelog",
+          "Releases"
+        ]
       },
       {
         "title": "Privacy",
-        "links": ["Cookie preferences", "MIT license"]
+        "links": [
+          "Cookie preferences",
+          "MIT license"
+        ]
       },
       {
         "title": "Technologies",
-        "links": ["React", "Vite", "Tailwind CSS", "yt-dlp", "FFmpeg", "Node.js"]
+        "links": [
+          "React",
+          "Vite",
+          "Tailwind CSS",
+          "yt-dlp",
+          "FFmpeg",
+          "Node.js"
+        ]
       }
     ],
     "version": "See the notes for this version"

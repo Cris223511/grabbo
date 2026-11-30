@@ -1,7 +1,7 @@
-// las ventanas emergentes de la página: vista previa de un video, añadir enlaces, encender el motor y preferencias de cookies.
+// las ventanas emergentes de la página: vista previa de un video, añadir enlaces y preferencias de cookies.
 
 import { useEffect, useRef, useState } from 'react'
-import { Check, CheckCircle2, Cookie, Copy, ExternalLink, Loader2, Play, Power, TriangleAlert } from 'lucide-react'
+import { Check, Cookie, ExternalLink, Info, Loader2, Play, TriangleAlert } from 'lucide-react'
 import { FadeImg } from './FadeImg'
 import { LinkBar } from './Hero'
 import { Modal } from './Modal'
@@ -10,11 +10,9 @@ import { useDict, useLocale, useT } from '../i18n'
 import { formatDuration, resolutionTag } from '../lib/format'
 import { qualityDetail, qualityLabel } from '../lib/quality'
 import { useConsent, type Consent } from '../store/consent'
-import { useEngine } from '../store/engine'
 import { useModals } from '../store/modals'
 import { useSettings } from '../store/settings'
 import { isActive, targetQuality, useWorkspace } from '../store/workspace'
-import { ENGINE_PORT, REPO_URL } from '../config/site'
 import { isVideoFormat } from '../../shared/types'
 import { thumbUrl, watchUrl } from '../../shared/youtube'
 
@@ -119,6 +117,11 @@ export function PreviewModal() {
             </div>
 
             <h3 className="mt-6 text-xs font-bold uppercase tracking-[0.1em] text-muted">{t('preview.qualities', { format: format.toUpperCase() })}</h3>
+            {item.info?.trimmed && (
+              <p className="fade-in mt-2 flex items-start gap-2 text-xs leading-relaxed text-muted">
+                <Info size={14} className="mt-0.5 shrink-0" /> {t('preview.trimmed')}
+              </p>
+            )}
             {!item.info ? (
               <p className="mt-3 flex items-center gap-2 text-sm text-muted">
                 {item.infoState === 'error' ? (
@@ -177,102 +180,6 @@ export function AddModal() {
         <p className="mt-1 text-sm text-muted">{t('hero.hint')}</p>
         {/* se vuelve a montar al abrir para empezar con el campo vacío */}
         <LinkBar key={String(open)} className="mt-5" onDone={close} />
-      </div>
-    </Modal>
-  )
-}
-
-function Command({ lines }: { lines: string[] }) {
-  const t = useT()
-  const [copied, setCopied] = useState(false)
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'))
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1600)
-    } catch {
-      /* sin permiso para el portapapeles, el texto se puede seleccionar a mano */
-    }
-  }
-  return (
-    <div className="mt-2 flex items-start gap-2 rounded-2xl bg-sunken p-3 pl-4">
-      <pre className="soft-scroll min-w-0 flex-1 overflow-x-auto font-mono text-[0.82rem] leading-relaxed text-ink">{lines.join('\n')}</pre>
-      <button
-        onClick={copy}
-        aria-label={t('engine.copy')}
-        data-tip={copied ? t('engine.copied') : t('engine.copy')}
-        className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg hover:bg-surface ${copied ? 'text-good' : 'text-muted hover:text-brand'}`}
-      >
-        {copied ? <Check size={15} strokeWidth={3} /> : <Copy size={15} />}
-      </button>
-    </div>
-  )
-}
-
-const COMMANDS = [['winget install OpenJS.NodeJS.LTS Gyan.FFmpeg'], [`git clone ${REPO_URL}.git`, 'cd grabbo'], ['npm install', 'npm run motor']]
-
-export function EngineModal() {
-  const t = useT()
-  const { engine } = useDict()
-  const open = useEngine((s) => s.helpOpen)
-  const status = useEngine((s) => s.status)
-  const health = useEngine((s) => s.health)
-  const close = useEngine((s) => s.closeHelp)
-  const online = status === 'online'
-  const local = `http://localhost:${ENGINE_PORT}`
-  const [before, after] = engine.alt.split('{url}')
-
-  return (
-    <Modal open={open} onClose={close} label={engine.title} closeLabel={engine.close}>
-      <div className="p-5 sm:p-7">
-        <div className="flex items-start gap-4 pr-8">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand">
-            <Power size={22} />
-          </span>
-          <div>
-            <h2 className="font-display text-2xl font-bold">{engine.title}</h2>
-            <p className="mt-1 text-sm leading-relaxed text-muted">{engine.text}</p>
-          </div>
-        </div>
-
-        <ol className="mt-6 space-y-4">
-          {engine.steps.map((step, i) => (
-            <li key={step} className="flex gap-3">
-              <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand text-xs font-bold text-white">{i + 1}</span>
-              <div className="min-w-0 flex-1">
-                <p className="text-[0.95rem] font-medium">{step}</p>
-                <Command lines={COMMANDS[i]} />
-              </div>
-            </li>
-          ))}
-        </ol>
-
-        <div
-          key={status}
-          className={`fade-in mt-6 flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold ${
-            online ? 'border-good/30 bg-good-soft text-good' : 'border-line bg-sunken text-muted'
-          }`}
-        >
-          {online ? <CheckCircle2 size={18} /> : <Loader2 size={18} className="spin" />}
-          {online ? engine.connected : engine.waiting}
-        </div>
-        {online && health && !health.ffmpeg && (
-          <p className="fade-in mt-3 flex items-start gap-2 text-sm text-warn">
-            <TriangleAlert size={16} className="mt-0.5 shrink-0" /> {engine.ffmpegMissing}
-          </p>
-        )}
-
-        <p className="mt-4 text-xs leading-relaxed text-muted">{engine.permission}</p>
-        <p className="mt-1.5 text-xs leading-relaxed text-muted">
-          {before}
-          <a href={local} className="font-semibold text-brand underline decoration-brand/30 underline-offset-2 hover:decoration-brand">
-            {local}
-          </a>
-          {after}
-        </p>
-        <p className="sr-only" aria-live="polite">
-          {online ? t('nav.engineOn') : ''}
-        </p>
       </div>
     </Modal>
   )

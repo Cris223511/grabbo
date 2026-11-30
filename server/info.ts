@@ -3,11 +3,11 @@
 
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { INFO_DIR, INFO_TTL, MAX_PROBES, PLAYLIST_LIMIT } from './config'
-import { buildLadder, type Ladder, type RawFormat } from './ladder'
-import { EngineError, runJson } from './ytdlp'
-import { playlistUrl, thumbUrl, watchUrl } from '../shared/youtube'
-import type { PlaylistInfo, VideoInfo } from '../shared/types'
+import { DISK_BUDGET, INFO_DIR, INFO_TTL, MAX_PROBES, PLAYLIST_LIMIT, SOUND_ROOM, YTDLP_UNPACK } from './config.js'
+import { buildLadder, planKey, type Ladder, type Plan, type RawFormat } from './ladder.js'
+import { ServerError, runJson } from './ytdlp.js'
+import { playlistUrl, thumbUrl, watchUrl } from '../shared/youtube.js'
+import { isVideoFormat, OUTPUT_FORMATS, type PlaylistInfo, type VideoInfo } from '../shared/types.js'
 
 interface RawVideo {
   id: string
@@ -44,6 +44,35 @@ export interface Probed {
   at: number
 }
 
+/**
+ * disco que hace falta para preparar una calidad. whole es dejar el archivo terminado antes de enviarlo, que
+ * obliga a que convivan lo bajado y el resultado. piped es la alternativa de los videos con pistas separadas:
+ * la imagen pasa de largo sin guardarse y solo ocupa lugar el sonido
+ */
+export function diskNeed(plan: Plan): { whole: number; piped: number | null } {
+  const down = plan.download ?? 0
+  if (isVideoFormat(plan.format)) return { whole: down * 2 + YTDLP_UNPACK, piped: plan.tracks ? YTDLP_UNPACK + SOUND_ROOM : null }
+  const out = plan.recodeKbps || !plan.quality.native ? (plan.quality.size ?? down) : down
+  return { whole: down + out + YTDLP_UNPACK, piped: null }
+}
+
+/** quita de la escalera lo que no cabe en el disco del servidor, y cuenta si hubo que quitar algo */
+function trim(ladder: Ladder): boolean {
+  let trimmed = false
+  for (const format of OUTPUT_FORMATS) {
+    ladder.options[format] = ladder.options[format].filter((q) => {
+      const key = planKey(format, q.value)
+      const plan = ladder.plans.get(key)
+      const need = plan && diskNeed(plan)
+      if (need && Math.min(need.whole, need.piped ?? Infinity) <= DISK_BUDGET) return true
+      ladder.plans.delete(key)
+      trimmed = true
+      return false
+    })
+  }
+  return trimmed
+}
+
 /** deja pasar un número fijo de tareas a la vez y pone en fila a las demás */
 export function limiter(max: number) {
   let active = 0
@@ -61,6 +90,7 @@ export function limiter(max: number) {
 }
 
 const probeSlot = limiter(MAX_PROBES)
+const KEEP = 24
 const cache = new Map<string, Probed>()
 // si llegan dos pedidos del mismo video a la vez, comparten una sola consulta
 const pending = new Map<string, Promise<Probed>>()
@@ -77,10 +107,11 @@ export async function getVideo(videoId: string): Promise<Probed> {
 
   const task = probeSlot(async () => {
     const raw = await runJson<RawVideo>(['-J', watchUrl(videoId)])
-    if (raw.is_live || raw.live_status === 'is_live' || raw.live_status === 'is_upcoming') throw new EngineError('live')
+    if (raw.is_live || raw.live_status === 'is_live' || raw.live_status === 'is_upcoming') throw new ServerError('live')
     const duration = Math.round(raw.duration ?? 0)
     const ladder = buildLadder(raw.formats ?? [], duration)
-    if (ladder.plans.size === 0) throw new EngineError('noFormat')
+    const trimmed = trim(ladder)
+    if (ladder.plans.size === 0) throw new ServerError(trimmed ? 'limit' : 'noFormat')
 
     await fs.mkdir(INFO_DIR, { recursive: true })
     const rawFile = path.join(INFO_DIR, `${videoId}.json`)
@@ -94,12 +125,19 @@ export async function getVideo(videoId: string): Promise<Probed> {
         duration,
         thumbnail: thumbUrl(videoId, 'hqdefault'),
         options: ladder.options,
+        trimmed,
       },
       ladder,
       rawFile,
       at: Date.now(),
     }
     cache.set(videoId, probed)
+    // el disco del servidor es poco, así que solo se conservan las consultas más recientes
+    for (const [id, old] of cache) {
+      if (cache.size <= KEEP && Date.now() - old.at < INFO_TTL) break
+      cache.delete(id)
+      void fs.rm(old.rawFile, { force: true }).catch(() => undefined)
+    }
     return probed
   }).finally(() => pending.delete(videoId))
 
@@ -127,16 +165,6 @@ export async function getPlaylist(listId: string): Promise<PlaylistInfo> {
     seen.add(e.id)
     entries.push({ id: e.id, title: e.title?.trim() || e.id, channel: e.channel ?? e.uploader ?? '', duration: Math.round(e.duration ?? 0) })
   }
-  if (entries.length === 0) throw new EngineError('unavailable')
+  if (entries.length === 0) throw new ServerError('unavailable')
   return { id: listId, title: raw.title?.trim() || 'Lista', channel: raw.channel ?? raw.uploader ?? '', entries, unavailable }
-}
-
-/** borra de disco y de memoria las consultas que ya caducaron */
-export async function sweepInfo(): Promise<void> {
-  const now = Date.now()
-  for (const [id, p] of cache) {
-    if (now - p.at < INFO_TTL) continue
-    cache.delete(id)
-    await fs.rm(p.rawFile, { force: true }).catch(() => undefined)
-  }
 }

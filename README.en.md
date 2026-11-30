@@ -7,7 +7,7 @@
 <p align="center">
   <b>Download YouTube videos and whole playlists in the format and quality you choose.</b> Paste the link,
   see the qualities the video really has and save the file, or the entire playlist as a .zip.
-  <i>The work is done by an engine running on your own computer: no queues, no ads and no paid plans.</i>
+  <i>Everything happens on the page: nothing to install, no ads and no paid plans.</i>
 </p>
 
 <p align="center">
@@ -29,8 +29,6 @@
 
 **[grabbo-gold.vercel.app](https://grabbo-gold.vercel.app)**
 
-The page is published, but it needs the engine running on your computer to download. The steps are in [Getting started](#getting-started).
-
 <p align="center">
   <img src="assets/screenshots/inicio.png" alt="Grabbo home screen" width="49%">
   <img src="assets/screenshots/lista.png" alt="a playlist halfway through its download" width="49%">
@@ -38,34 +36,44 @@ The page is published, but it needs the engine running on your computer to downl
 
 ## How it works
 
-Grabbo has two parts. The **page** is the control panel: that is where you paste the link, choose format and quality and follow the progress. The **engine** is a small program you start on your computer, and it does the real work with [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [FFmpeg](https://ffmpeg.org/): it queries YouTube, downloads the tracks, merges them and hands you the file.
+Grabbo is a single page backed by two server functions, published on Vercel. The first one asks YouTube which qualities a video has or which videos a playlist holds. The second one downloads: it fetches the tracks with [yt-dlp](https://github.com/yt-dlp/yt-dlp), merges or converts them with [FFmpeg](https://ffmpeg.org/) and sends the file to the browser.
 
-It is split this way for a practical reason. YouTube blocks the addresses of shared servers and cloud services cut off any long task, which is why download sites limit quality or charge for it. An engine on your computer uses your home connection, has no time or size limit and costs nobody anything.
+Vercel functions keep nothing between one request and the next, so each download travels in **a single response**. Progress notices arrive first and then, over the same channel, the bytes of the file. The page splits them apart, shows the progress and assembles the file to save it.
 
-## Getting started
+Files that fit on the function's disk are built in full before being sent. Heavier ones take another route: the sound is fetched first and the picture goes straight from YouTube to FFmpeg and from FFmpeg to the browser, without touching the disk. That way size no longer depends on the server.
 
-You need **Node.js 20** or newer and **FFmpeg**. On Windows both install with one line:
+## Publishing your own copy
 
-```
-winget install OpenJS.NodeJS.LTS Gyan.FFmpeg
-```
+YouTube rejects cloud servers unless the request carries a signed-in session. That is why the server needs the cookies of a Google account. Use a secondary account, not your personal one.
 
-Then download the project and start the engine:
+1. Fork the repository and import it into [Vercel](https://vercel.com/). No project setting needs to change.
+2. In an incognito window, sign in to YouTube with the secondary account, open `https://www.youtube.com/robots.txt` and export the cookies in Netscape format with an extension such as *Get cookies.txt LOCALLY*. Close the window without signing out.
+3. Convert the file to base64 and store it in Vercel as the `YT_COOKIES` environment variable, marked as sensitive:
+
+   ```
+   base64 -w0 cookies.txt
+   ```
+
+4. Redeploy. The cookies file must never be pushed to the repository.
+
+Cookies expire from time to time. When YouTube starts rejecting requests, repeat steps 2 to 4.
+
+## Local development
+
+You need **Node.js 20** or later. FFmpeg ships as a dependency and yt-dlp downloads itself the first time.
 
 ```
 git clone https://github.com/Cris223511/grabbo.git
 cd grabbo
 npm install
-npm start
+npm run dev
 ```
 
-`npm start` builds the page and starts the engine. Grabbo is then available at **http://localhost:8787**. The first time, the engine downloads yt-dlp by itself, and afterwards it updates it once a day.
-
-If the page is published online (on Vercel, for example), `npm run motor` is enough: the site detects the engine running on your computer and uses it. The first time, the browser may ask permission for the page to connect to local programs.
+`npm run dev` starts the page with hot reload and a local server that answers the same routes that are functions on Vercel. From a home connection YouTube does not ask for cookies, so there is nothing else to set up.
 
 ## Features
 
-- **Real qualities only.** Each video shows the resolutions it truly offers, from 144p to 8K, with frame rate, codec and approximate size. A quality the video does not have cannot be chosen.
+- **Real qualities only.** Each video shows the resolutions it truly offers, from 144p to 4K and beyond, with frame rate, codec and approximate size. A quality the video does not have cannot be chosen.
 - **Eight formats.** Video as MP4, MKV and WebM. Audio as MP3, M4A, WAV, FLAC and Opus.
 - **No quality loss.** Video is merged into the chosen container without being re-encoded. M4A and Opus deliver YouTube's original audio track as is.
 - **Whole playlists.** Every video is listed with thumbnail and duration, and each row can be ticked, removed or adjusted on its own. Private or removed videos are skipped and counted.
@@ -74,7 +82,7 @@ If the page is published online (on Vercel, for example), `npm run motor` is eno
 - **Flexible saving.** A single video saves itself when it finishes. With several you can save everything as a .zip that keeps the playlist order, all in a row or one by one.
 - **Preview.** Each video opens in a window with its thumbnail, the player and the list of available qualities.
 - **Live progress.** Percentage, speed and time left per video and for the whole batch, with cancel at any moment.
-- **The list is not lost.** After reloading the page it is still there, along with the files that were already ready.
+- **The list is not lost.** After reloading the page it is still there with what you chose for each video. Files already downloaded live in the tab and must be saved before reloading.
 - **Spanish and English,** with light and dark themes.
 
 <p align="center">
@@ -83,7 +91,7 @@ If the page is published online (on Vercel, for example), `npm run motor` is eno
 
 ## How quality is chosen
 
-YouTube does not store one file per quality. It stores picture tracks and sound tracks separately, in several codecs, and the video is assembled from those. The engine reads that list and builds a ladder for each output format:
+YouTube does not store one file per quality. It stores picture tracks and sound tracks separately, in several codecs, and the video is assembled from those. The server reads that list and builds a ladder for each output format:
 
 - In **MP4** compatibility comes first. H.264 with AAC audio is used while it exists (up to 1080p) and above that AV1 or VP9, which is all YouTube offers at 2K, 4K and 8K.
 - In **MKV** efficiency comes first. AV1 or VP9 is taken with the best audio available.
@@ -91,27 +99,31 @@ YouTube does not store one file per quality. It stores picture tracks and sound 
 
 Among several tracks of the same resolution, the non-HDR version is preferred, since it looks right on any screen, and then the one with the higher frame rate. In dubbed videos the original language is kept.
 
+## Limits
+
+They come from Vercel's free plan, and they are worth knowing:
+
+- **Five minutes per download.** The function is cut off at 300 seconds. In that time it has to fetch the video from YouTube and finish sending it to you, so on a slow connection a very heavy file may not arrive whole. The page says so and suggests a lower quality.
+- **Very heavy files.** Videos that do not fit on the function's disk are sent as fragmented MP4, which plays in any current browser and player. As MKV and WebM those files come without a seek index, and some players do not show their duration.
+- **WAV and FLAC from long videos.** Converting needs the whole file on disk. If it does not fit, the format is not offered for that video.
+- **Files live in the tab** until you save them. A long playlist in high quality takes up browser memory and disk.
+
 ## Security and privacy
 
-> **Nothing goes through third-party servers.** The page talks only to the engine on your computer, and the engine talks to YouTube. There are no accounts, tracking or analytics.
-
-- The engine listens only on `127.0.0.1`, so it is not visible from the network.
-- It only accepts requests from the page itself, the local version and the published site. Any other website is rejected.
-- It checks who each request is addressed to, which stops attacks that point a foreign domain at your computer.
-- Links are validated on the page and again in the engine. Only YouTube identifiers are accepted.
-- Files live in a temporary folder, are deleted after two hours and also when the engine stops.
-- The published site ships security headers and a strict content policy.
+- There are no accounts, tracking or analytics. Videos pass through the server only while the download lasts and are not kept.
+- The functions only serve their own page. A request coming from another site is rejected.
+- Links are validated on the page and again on the server. Only YouTube identifiers are accepted.
+- The YouTube cookies live as a sensitive variable on Vercel and never reach the browser or the repository.
+- The site ships security headers and a strict content policy.
 
 ## Configuration
 
-Everything works with no configuration. These environment variables are optional:
-
 | Variable | What it is for |
 | -------- | -------------- |
-| `GRABBO_PORT` | Engine port. Defaults to `8787`. |
-| `GRABBO_ORIGINS` | Extra addresses from which the page may use the engine, comma separated. Needed if you publish the site on your own domain. |
-| `GRABBO_COOKIES_FROM_BROWSER` | Browser to take your YouTube session from (`chrome`, `edge`, `firefox`). Useful for age restricted videos or when YouTube asks to confirm you are not a robot. |
-| `GRABBO_FFMPEG` | Folder where FFmpeg lives, if it is not on the PATH. |
+| `YT_COOKIES` | Cookies of a YouTube session in Netscape format, base64-encoded. Required on Vercel and optional locally. |
+| `GRABBO_ORIGINS` | Extra addresses requests are accepted from, separated by commas. |
+| `GRABBO_PORT` | Port of the local development server. Defaults to `8787`. |
+| `GRABBO_FFMPEG` | Path to your own FFmpeg, if you do not want the bundled one. |
 
 ## Technologies
 
@@ -120,28 +132,28 @@ Everything works with no configuration. These environment variables are optional
 | Interface | [React 18](https://react.dev/) and [TypeScript 5](https://www.typescriptlang.org/) | The page, with strict typing |
 | Bundling | [Vite 5](https://vite.dev/) | Development server and production build |
 | Styles | [Tailwind CSS](https://tailwindcss.com/) | The design and the light or dark theme |
-| Engine | [Node.js](https://nodejs.org/) | Local server, download queue and progress |
+| Server | [Vercel Functions](https://vercel.com/docs/functions) on [Node.js](https://nodejs.org/) | Querying and downloading, with no state between requests |
 | Download | [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Querying YouTube and fetching the tracks |
-| Merging and conversion | [FFmpeg](https://ffmpeg.org/) | Merging picture and sound, and converting audio |
-| Zip files | [archiver](https://github.com/archiverjs/node-archiver) | Packing a whole playlist without loading it in memory |
-| Deployment | [Vercel](https://vercel.com/) | The page only, as a static site |
+| Merging and conversion | [FFmpeg](https://ffmpeg.org/), via [ffmpeg-static](https://github.com/eugeneware/ffmpeg-static) | Merging picture and sound, and converting audio |
+| Zip files | [client-zip](https://github.com/Touffy/client-zip) | Packing a whole playlist in the browser |
+| Deployment | [Vercel](https://vercel.com/) | The page and its functions |
 
 ## Commands
 
 | Command | What it does |
 | ------- | ------------ |
-| `npm start` | Builds the page and starts the engine at `http://localhost:8787`. |
-| `npm run motor` | Starts the engine only. |
-| `npm run dev` | Development server for the page, with hot reload. |
+| `npm run dev` | Page with hot reload and local server, both at once. |
+| `npm start` | Builds the page and serves it next to the local server at `http://localhost:8787`. |
 | `npm run build` | Checks types and produces the production build in `dist`. |
 | `npm test` | Runs the automated tests. |
 
 ## Structure
 
 ```
-engine/   the engine: local server, queries, quality ladder and download queue
-shared/   what the page and the engine share: link parsing and api types
-src/      the page: components, state, Spanish and English texts
+api/      the two vercel functions, which only point to server/
+server/   queries, quality ladder, download and local development server
+shared/   what the page and the server share: link parsing and api types
+src/      the page: components, state, texts in spanish and english
 tests/    tests for link parsing and quality selection
 ```
 

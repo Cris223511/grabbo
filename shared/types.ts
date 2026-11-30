@@ -1,4 +1,4 @@
-// el contrato entre la página y el motor. todo lo que viaja por la api tiene su forma descrita aquí.
+// el contrato entre la página y el servidor. todo lo que viaja por la api tiene su forma descrita aquí.
 
 export const VIDEO_FORMATS = ['mp4', 'mkv', 'webm'] as const
 export const AUDIO_FORMATS = ['mp3', 'm4a', 'wav', 'flac', 'opus'] as const
@@ -54,6 +54,8 @@ export interface VideoInfo {
   thumbnail: string
   /** las calidades reales por formato, de mayor a menor. una lista vacía significa que ese formato no se puede entregar */
   options: Record<OutputFormat, Quality[]>
+  /** true si el video tiene calidades más pesadas de lo que el servidor puede preparar, y por eso no figuran */
+  trimmed?: boolean
 }
 
 export interface PlaylistEntry {
@@ -84,8 +86,8 @@ export type ErrorCode =
   | 'network'
   | 'noFormat'
   | 'ffmpeg'
+  | 'limit'
   | 'canceled'
-  | 'expired'
   | 'unknown'
 
 export interface ApiError {
@@ -96,14 +98,14 @@ export interface ApiError {
 
 export type JobState = 'queued' | 'downloading' | 'processing' | 'done' | 'error' | 'canceled'
 
+/** el estado de una descarga tal como lo muestra la página */
 export interface JobStatus {
-  id: string
   videoId: string
   state: JobState
   format: OutputFormat
   /** la calidad que finalmente se usó, ya resuelta contra lo que el video ofrece */
   quality: Quality | null
-  /** avance de la descarga, de 0 a 100 */
+  /** avance de 0 a 100 */
   percent: number
   /** bytes por segundo */
   speed: number | null
@@ -116,16 +118,18 @@ export interface JobStatus {
   detail: string | null
 }
 
-export interface JobRequest {
-  videoId: string
-  format: OutputFormat
-  pick: Pick
-}
+/**
+ * lo que el servidor va contando mientras prepara un archivo. viaja intercalado con los bytes del propio
+ * archivo en una sola respuesta: cada trozo lleva un byte de tipo, cuatro de longitud y el contenido
+ */
+export type DownloadEvent =
+  | { type: 'start'; quality: Quality; filename: string }
+  | { type: 'progress'; percent: number; speed: number | null; eta: number | null }
+  | { type: 'processing' }
+  /** a partir de aquí llegan los bytes. size es el peso exacto, o null cuando el archivo se arma mientras se envía */
+  | { type: 'file'; size: number | null }
+  | { type: 'end' }
+  | { type: 'error'; error: ErrorCode; detail?: string }
 
-export interface Health {
-  ok: true
-  name: 'grabbo'
-  version: string
-  ytdlp: string | null
-  ffmpeg: boolean
-}
+export const FRAME_EVENT = 1
+export const FRAME_DATA = 2

@@ -1,14 +1,16 @@
-// todo lo que toca a los programas externos: conseguir yt-dlp, mantenerlo al día, encontrar ffmpeg
+// todo lo que toca a los programas externos: conseguir yt-dlp, ubicar ffmpeg, preparar las cookies
 // y traducir los errores de la herramienta a códigos que la página sabe explicar.
 
 import { spawn, type ChildProcess } from 'node:child_process'
 import { createWriteStream } from 'node:fs'
 import fs from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import { BIN_DIR, COOKIES_FROM_BROWSER, FFMPEG_OVERRIDE } from './config'
-import type { ErrorCode } from '../shared/types'
+import ffmpegStatic from 'ffmpeg-static'
+import { BIN_DIR, COOKIES_B64, COOKIES_FILE, ON_VERCEL } from './config.js'
+import type { ErrorCode } from '../shared/types.js'
 
 const WINDOWS = process.platform === 'win32'
 
@@ -25,7 +27,13 @@ export const YTDLP = path.join(BIN_DIR, WINDOWS ? 'yt-dlp.exe' : 'yt-dlp')
 const STAMP = path.join(BIN_DIR, '.actualizado')
 const DAY = 24 * 60 * 60 * 1000
 
-export class EngineError extends Error {
+/** ffmpeg viaja con el proyecto como dependencia, así que no hay nada que instalar aparte */
+export const FFMPEG = process.env.GRABBO_FFMPEG?.trim() || (ffmpegStatic as unknown as string | null) || 'ffmpeg'
+
+/** en vercel la carpeta personal no se puede escribir, y yt-dlp guarda ahí su caché */
+export const CHILD_ENV = ON_VERCEL ? { ...process.env, HOME: os.tmpdir(), XDG_CACHE_HOME: os.tmpdir() } : process.env
+
+export class ServerError extends Error {
   constructor(
     public code: ErrorCode,
     public detail = '',
@@ -40,65 +48,47 @@ const exists = (p: string) =>
     () => false,
   )
 
-/** baja el ejecutable de yt-dlp la primera vez. se guarda junto al motor y no toca nada del sistema */
-export async function ensureYtdlp(log: (msg: string) => void): Promise<void> {
-  if (await exists(YTDLP)) return
-  log('descargando yt-dlp por primera vez...')
+async function fetchYtdlp(): Promise<void> {
   await fs.mkdir(BIN_DIR, { recursive: true })
   const res = await fetch(`https://github.com/yt-dlp/yt-dlp/releases/latest/download/${ASSET}`, { redirect: 'follow' })
-  if (!res.ok || !res.body) throw new EngineError('network', `no se pudo descargar yt-dlp (${res.status})`)
+  if (!res.ok || !res.body) throw new ServerError('network', `no se pudo descargar yt-dlp (${res.status})`)
   // se escribe con otro nombre y se renombra al final, para no dejar un ejecutable a medias si se corta
-  const partial = `${YTDLP}.parcial`
+  const partial = `${YTDLP}.${process.pid}.parcial`
   await pipeline(Readable.fromWeb(res.body as never), createWriteStream(partial))
   if (!WINDOWS) await fs.chmod(partial, 0o755)
   await fs.rename(partial, YTDLP)
   await fs.writeFile(STAMP, String(Date.now()))
-  log('yt-dlp listo')
 }
 
 /**
- * youtube cambia sus protecciones cada pocas semanas y yt-dlp responde con versiones nuevas,
- * así que una vez al día el ejecutable se actualiza solo, en segundo plano y sin frenar el arranque
+ * youtube cambia sus protecciones cada pocas semanas y yt-dlp responde con versiones nuevas. en vercel cada
+ * instancia nueva baja la última al arrancar, y en un equipo propio el ejecutable se renueva una vez al día
  */
-export async function updateYtdlpIfStale(log: (msg: string) => void): Promise<void> {
-  const last = Number(await fs.readFile(STAMP, 'utf8').catch(() => '0'))
-  if (Date.now() - last < DAY) return
-  await fs.writeFile(STAMP, String(Date.now())).catch(() => undefined)
-  const { code, stdout } = await collect(spawn(YTDLP, ['-U'], { windowsHide: true }))
-  const line = stdout.trim().split('\n').pop() ?? ''
-  log(code === 0 ? `yt-dlp revisado: ${line}` : 'no se pudo comprobar si hay una versión nueva de yt-dlp')
-}
-
-let ffmpegDir: string | null | undefined
-
-/** carpeta donde está ffmpeg, cadena vacía si ya está en el PATH, o null cuando no se encuentra */
-export async function findFfmpeg(): Promise<string | null> {
-  if (ffmpegDir !== undefined) return ffmpegDir
-  const name = WINDOWS ? 'ffmpeg.exe' : 'ffmpeg'
-  const candidates = [FFMPEG_OVERRIDE, BIN_DIR, '', WINDOWS ? 'C:\\ffmpeg\\bin' : '/usr/local/bin'].filter((c): c is string => c !== null)
-  for (const dir of candidates) {
-    // puede venir la carpeta o la ruta completa del ejecutable
-    const exe = dir === '' ? name : dir.toLowerCase().endsWith(name) ? dir : path.join(dir, name)
-    const ok = await new Promise<boolean>((resolve) => {
-      const p = spawn(exe, ['-version'], { windowsHide: true, stdio: 'ignore' })
-      p.on('error', () => resolve(false))
-      p.on('exit', (c) => resolve(c === 0))
-    })
-    if (ok) return (ffmpegDir = dir === '' ? '' : path.dirname(exe))
+async function prepare(): Promise<void> {
+  if (!(await exists(YTDLP))) await fetchYtdlp()
+  else if (!ON_VERCEL) {
+    const last = Number(await fs.readFile(STAMP, 'utf8').catch(() => '0'))
+    if (Date.now() - last > DAY) {
+      await fs.writeFile(STAMP, String(Date.now())).catch(() => undefined)
+      void collect(spawn(YTDLP, ['-U'], { windowsHide: true }))
+    }
   }
-  return (ffmpegDir = null)
+  if (COOKIES_B64) await fs.writeFile(COOKIES_FILE, Buffer.from(COOKIES_B64, 'base64'))
 }
 
-let version: string | null = null
-export async function ytdlpVersion(): Promise<string | null> {
-  if (version) return version
-  if (!(await exists(YTDLP))) return null
-  const { code, stdout } = await collect(spawn(YTDLP, ['--version'], { windowsHide: true }))
-  return (version = code === 0 ? stdout.trim() : null)
+let ready: Promise<void> | null = null
+
+/** deja listo lo que hace falta antes de la primera llamada. los pedidos que llegan a la vez comparten la misma espera */
+export function ensureReady(): Promise<void> {
+  ready ??= prepare().catch((e) => {
+    ready = null
+    throw e
+  })
+  return ready
 }
 
 /** argumentos que acompañan a cualquier llamada */
-export async function baseArgs(): Promise<string[]> {
+export function baseArgs(): string[] {
   const args = [
     // la configuración personal de yt-dlp que pueda haber en el equipo no debe alterar el resultado
     '--ignore-config',
@@ -106,17 +96,17 @@ export async function baseArgs(): Promise<string[]> {
     '--no-warnings',
     '--encoding',
     'utf-8',
-    // youtube obliga a resolver un desafío en javascript, y para eso se presta el mismo node que corre el motor
+    // youtube obliga a resolver un desafío en javascript, y para eso se presta el mismo node que corre el servidor
     '--js-runtimes',
     `node:${process.execPath}`,
     '--socket-timeout',
     '20',
     '--retries',
     '5',
+    '--ffmpeg-location',
+    FFMPEG,
   ]
-  const ff = await findFfmpeg()
-  if (ff) args.push('--ffmpeg-location', ff)
-  if (COOKIES_FROM_BROWSER) args.push('--cookies-from-browser', COOKIES_FROM_BROWSER)
+  if (COOKIES_B64) args.push('--cookies', COOKIES_FILE)
   return args
 }
 
@@ -134,21 +124,32 @@ export function collect(proc: ChildProcess): Promise<{ code: number | null; stdo
 
 /** ejecuta yt-dlp esperando un json por la salida, que es como entrega los datos de un video o una lista */
 export async function runJson<T>(args: string[]): Promise<T> {
-  const proc = spawn(YTDLP, [...(await baseArgs()), ...args], { windowsHide: true })
+  await ensureReady()
+  const proc = spawn(YTDLP, [...baseArgs(), ...args], { windowsHide: true, env: CHILD_ENV })
   const { code, stdout, stderr } = await collect(proc)
   if (code !== 0) throw classify(stderr)
   try {
     return JSON.parse(stdout) as T
   } catch {
-    throw new EngineError('unknown', 'respuesta ilegible de yt-dlp')
+    throw new ServerError('unknown', 'respuesta ilegible de yt-dlp')
   }
 }
 
-/** termina un proceso junto con los que haya lanzado. en windows matar solo al padre deja a ffmpeg trabajando */
+/**
+ * termina un proceso junto con los que haya lanzado, porque matar solo al padre deja a ffmpeg trabajando.
+ * fuera de windows el proceso debe haberse lanzado con detached para que encabece su propio grupo
+ */
 export function killTree(proc: ChildProcess): void {
   if (proc.exitCode !== null || proc.pid === undefined) return
-  if (WINDOWS) spawn('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on('error', () => undefined)
-  else proc.kill('SIGKILL')
+  if (WINDOWS) {
+    spawn('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on('error', () => undefined)
+    return
+  }
+  try {
+    process.kill(-proc.pid, 'SIGKILL')
+  } catch {
+    proc.kill('SIGKILL')
+  }
 }
 
 const PATTERNS: [RegExp, ErrorCode][] = [
@@ -160,17 +161,18 @@ const PATTERNS: [RegExp, ErrorCode][] = [
   [/live event will begin|premieres in|is live|live stream recording is not available|this live event/i, 'live'],
   [/video (is )?unavailable|video is not available|has been removed|no longer available|does not exist|account associated with this video has been terminated|playlist does not exist|unable to recognize playlist/i, 'unavailable'],
   [/requested format is not available|no video formats found/i, 'noFormat'],
+  [/no space left on device/i, 'limit'],
   [/ffmpeg|ffprobe|postprocessing/i, 'ffmpeg'],
   [/getaddrinfo|timed out|connection (reset|refused|aborted)|network is unreachable|unable to download webpage|temporary failure in name resolution|ssl/i, 'network'],
 ]
 
 /** convierte el mensaje de error de yt-dlp en un código que la página sabe explicar */
-export function classify(stderr: string): EngineError {
+export function classify(stderr: string): ServerError {
   const lines = stderr
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter((l) => l.startsWith('ERROR'))
   const detail = (lines.pop() ?? stderr.trim().split(/\r?\n/).pop() ?? '').replace(/^ERROR:\s*/, '').slice(0, 400)
-  for (const [re, code] of PATTERNS) if (re.test(detail)) return new EngineError(code, detail)
-  return new EngineError('unknown', detail)
+  for (const [re, code] of PATTERNS) if (re.test(detail)) return new ServerError(code, detail)
+  return new ServerError('unknown', detail)
 }

@@ -23,8 +23,8 @@ export default {
         'bad-soft': 'rgb(var(--bad-soft) / <alpha-value>)',
       },
       fontFamily: {
-        display: ['"Bricolage Grotesque Variable"', 'system-ui', 'sans-serif'],
-        sans: ['"Instrument Sans Variable"', 'system-ui', 'sans-serif'],
+        display: ['"Archivo Variable"', 'system-ui', 'sans-serif'],
+        sans: ['"Onest Variable"', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
         card: '0 1px 2px rgb(var(--shadow) / 0.06), 0 8px 28px -12px rgb(var(--shadow) / 0.16)',

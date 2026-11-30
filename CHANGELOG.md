@@ -4,6 +4,21 @@ Este documento recoge los cambios importantes de Grabbo, de la versión más rec
 
 El formato sigue la convención de [Keep a Changelog](https://keepachangelog.com/es/) y el versionado es [semántico](https://semver.org/lang/es/). El primer número marca los cambios mayores, el segundo las funciones nuevas y el tercero las correcciones.
 
+## 2.0.0 (2026-11-29)
+
+Grabbo deja de necesitar un programa en el equipo. Ahora se pega el enlace y se descarga, sin instalar nada.
+
+- **Todo en la página.** Las descargas las hacen dos funciones de servidor publicadas junto al sitio. Desaparecen el motor local, su indicador en la cabecera, la ventana que explicaba cómo encenderlo y su sección.
+- **Una sola respuesta por descarga.** El avance y el archivo llegan por el mismo canal, y la página los separa. Así funciona en un servidor que no guarda nada entre pedidos.
+- **Archivos pesados sin pasar por el disco.** Cuando un video no cabe en el servidor, la imagen va directo de YouTube al navegador mientras se une con el sonido. Con eso se pueden bajar videos en 4K de varios cientos de megas.
+- **Zip en el navegador.** La lista completa se empaqueta en la propia página, con los archivos numerados en el orden de la lista.
+- **FFmpeg incluido.** Viene como dependencia del proyecto y ya no hay que instalarlo aparte.
+- **Sesión.** Al recargar se conservan la lista y lo elegido en cada video. Los archivos ya descargados viven en la pestaña y hay que guardarlos antes de recargar.
+- **Tipografía propia.** Los títulos pasan a Archivo, un poco ensanchada, y el texto a Onest. Con eso Grabbo deja de compartir letra con Squeezo.
+- **Título de la portada.** Se ajusta a la letra nueva: dos líneas en pantallas anchas y renglones parejos en móvil, sin palabras sueltas.
+- **Correcciones.** Elegir un formato desde su tarjeta ya no mueve la página hacia arriba.
+- **Capturas del README e imagen para compartir.** Se vuelven a tomar con el aspecto actual.
+
 ## 1.0.1 (2026-11-29)
 
 - **Título de la portada.** Pasa a decir de entrada qué hace la página: «Descarga videos de YouTube gratis y hasta en 4K». En pantallas anchas ocupa dos líneas y en móvil se reparte en renglones parejos. El subtítulo deja de repetir la misma idea y explica cómo se usa.
