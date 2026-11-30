@@ -4,6 +4,10 @@ Este documento recoge los cambios importantes de Grabbo, de la versión más rec
 
 El formato sigue la convención de [Keep a Changelog](https://keepachangelog.com/es/) y el versionado es [semántico](https://semver.org/lang/es/). El primer número marca los cambios mayores, el segundo las funciones nuevas y el tercero las correcciones.
 
+## 2.1.2 (2026-11-29)
+
+- **Título de la portada.** La palabra «gratis» salta una sola vez al cargar la página. El brillo que la recorre se sigue repitiendo.
+
 ## 2.1.1 (2026-11-29)
 
 - **Título de la portada.** La palabra «gratis» muestra un brillo que la recorre de izquierda a derecha.

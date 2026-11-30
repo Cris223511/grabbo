@@ -151,7 +151,8 @@ h3,
   animation: land 3.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
-/* un brillo claro recorre la palabra de izquierda a derecha y descansa un momento antes de repetirse.
+/* la palabra salta una sola vez al cargar la página, y después solo queda el brillo.
+   un brillo claro recorre la palabra de izquierda a derecha y descansa un momento antes de repetirse.
    el degradado se recorta con la forma de las letras, así que solo se ve dentro del texto */
 @keyframes shine {
   0% {
@@ -169,7 +170,7 @@ h3,
   background-clip: text;
   color: transparent;
   animation:
-    land 3.6s cubic-bezier(0.65, 0, 0.35, 1) infinite,
+    land 3.6s cubic-bezier(0.65, 0, 0.35, 1) 1,
     shine 3.6s ease-in-out infinite;
 }
 /* sobre fondo claro un blanco puro se confundiría con la página, y por eso el brillo es un rosa muy claro */
