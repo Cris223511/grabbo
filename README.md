@@ -25,6 +25,12 @@
 
 ---
 
+## Demo en vivo
+
+**[grabbo-gold.vercel.app](https://grabbo-gold.vercel.app)**
+
+La página está publicada, pero necesita el motor encendido en tu equipo para descargar. Los pasos están en [Empezar](#empezar).
+
 <p align="center">
   <img src="assets/screenshots/inicio.png" alt="pantalla de inicio de Grabbo" width="49%">
   <img src="assets/screenshots/lista.png" alt="lista de reproducción a medio descargar" width="49%">

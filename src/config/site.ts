@@ -1,5 +1,8 @@
 export const REPO_URL = 'https://github.com/Cris223511/grabbo'
 
+/** dirección pública del sitio */
+export const SITE_URL = 'https://grabbo-gold.vercel.app'
+
 /** dirección del motor en este equipo. si la página la sirve el propio motor, se le habla sin salir de ella */
 export const ENGINE_PORT = 8787
 export const ENGINE_URL =
