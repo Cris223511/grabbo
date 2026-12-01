@@ -12,8 +12,8 @@ import path from 'node:path'
 import { DISK_BUDGET, JOBS_DIR, STALL_LIMIT, TIME_LIMIT } from './config.js'
 import { diskNeed, forget, getVideo, type Probed } from './info.js'
 import { planKey, type Plan } from './ladder.js'
-import { baseArgs, CHILD_ENV, classify, ServerError, ensureReady, FFMPEG, killTree, YTDLP } from './ytdlp.js'
-import { dropTunnel } from './warp.js'
+import { baseArgs, CHILD_ENV, classify, ServerError, ensureReady, FFMPEG, killTree, RETRIES, retryThroughTunnel, YTDLP } from './ytdlp.js'
+import { tunnelPort } from './warp.js'
 import { FRAME_DATA, FRAME_EVENT, isVideoFormat, resolveQuality, type DownloadEvent, type OutputFormat, type Pick } from '../shared/types.js'
 import { watchUrl } from '../shared/youtube.js'
 
@@ -271,13 +271,15 @@ export async function streamDownload(res: ServerResponse, req: DownloadRequest):
     // primero se intenta con la consulta guardada, que ahorra unos segundos. si sus enlaces ya caducaron,
     // se limpia lo que haya quedado a medias y se repite consultando a youtube de nuevo
     const attempt = (source: string[]) => (direct && plan.tracks ? passThrough(plan, source) : buildFile(plan, source).then((r) => ({ ...r, sent: false })))
+    let port = tunnelPort()
     let result = await attempt(['--load-info-json', probed.rawFile])
-    if (result.code !== 0 && !result.sent && !stopped) {
-      // si lo que falló fue la red, el túnel se reemplaza antes de volver a intentarlo
-      if (classify(result.stderr).code === 'network') {
-        dropTunnel()
-        await ensureReady()
-      }
+    let again = true
+    for (let retry = 1; result.code !== 0 && !result.sent && !stopped && again && retry <= RETRIES; retry++) {
+      // si la red se cortó o youtube rechazó la salida, el túnel o la identidad se cambian antes de repetir.
+      // cualquier otro fallo se repite una sola vez, por si solo habían caducado los enlaces guardados
+      again = retryThroughTunnel(classify(result.stderr), port, retry)
+      if (again) await ensureReady()
+      port = tunnelPort()
       forget(req.videoId)
       await fs.rm(dir, { recursive: true, force: true })
       await fs.mkdir(dir, { recursive: true })

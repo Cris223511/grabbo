@@ -4,6 +4,11 @@ Este documento recoge los cambios importantes de Grabbo, de la versión más rec
 
 El formato sigue la convención de [Keep a Changelog](https://keepachangelog.com/es/) y el versionado es [semántico](https://semver.org/lang/es/). El primer número marca los cambios mayores, el segundo las funciones nuevas y el tercero las correcciones.
 
+## 2.2.1 (2026-12-01)
+
+- **Reintento con otra identidad.** YouTube rechaza de vez en cuando la IP de salida de una identidad de WARP, en torno a una consulta de cada cuarenta. Cuando ocurre, el servidor pide a Cloudflare una identidad nueva y repite la consulta o la descarga, hasta dos veces, sin que la página muestre el error.
+- **Registro de los reintentos.** Cada cambio de túnel o de identidad queda anotado en el registro de la función, para saber cada cuánto ocurre.
+
 ## 2.2.0 (2026-12-01)
 
 - **Sin cookies.** El servidor ya no depende de la sesión de una cuenta de Google. Las consultas y las descargas salen por WARP, la red gratuita de Cloudflare, que YouTube acepta. Las cookies de una cuenta nueva duraban menos de un día antes de que Google cerrara la sesión.

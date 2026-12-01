@@ -185,7 +185,18 @@ export function proxyArgs(): string[] {
   return tunnel ? ['--proxy', `socks5://127.0.0.1:${tunnel.port}`] : []
 }
 
-/** cuando una descarga falla por la red, el túnel se descarta para que el reintento abra uno nuevo */
-export function dropTunnel(): void {
+/** puerto del túnel abierto en este momento. sirve para saber, cuando algo falla, por cuál túnel salió */
+export function tunnelPort(): number | null {
+  return tunnel?.port ?? null
+}
+
+/**
+ * descarta el túnel por el que salió un pedido que falló, para que el reintento abra otro. si ese túnel ya fue
+ * reemplazado por otro pedido, no se toca el nuevo. con renew se pide además otra identidad a cloudflare, porque
+ * youtube a veces rechaza la ip de salida de una identidad y la siguiente suele salir por otra
+ */
+export function dropTunnel(port: number | null, renew = false): void {
+  if (port === null || tunnel?.port !== port) return
   close()
+  if (renew) identity = null
 }

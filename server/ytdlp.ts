@@ -10,7 +10,7 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import ffmpegStatic from 'ffmpeg-static'
 import { BIN_DIR, COOKIES_B64, COOKIES_FILE, ON_VERCEL } from './config.js'
-import { dropTunnel, ensureTunnel, proxyArgs } from './warp.js'
+import { dropTunnel, ensureTunnel, proxyArgs, tunnelPort } from './warp.js'
 import type { ErrorCode } from '../shared/types.js'
 
 const WINDOWS = process.platform === 'win32'
@@ -132,20 +132,37 @@ export function collect(proc: ChildProcess): Promise<{ code: number | null; stdo
 
 /** ejecuta yt-dlp esperando un json por la salida, que es como entrega los datos de un video o una lista */
 export async function runJson<T>(args: string[]): Promise<T> {
-  await ensureReady()
-  let { code, stdout, stderr } = await collect(spawn(YTDLP, [...baseArgs(), ...args], { windowsHide: true, env: CHILD_ENV }))
-  // un corte del túnel a mitad de la consulta se resuelve abriendo otro y repitiendo una vez
-  if (code !== 0 && classify(stderr).code === 'network' && proxyArgs().length) {
-    dropTunnel()
+  let failure = new ServerError('unknown')
+  for (let attempt = 1; attempt <= RETRIES + 1; attempt++) {
     await ensureReady()
-    ;({ code, stdout, stderr } = await collect(spawn(YTDLP, [...baseArgs(), ...args], { windowsHide: true, env: CHILD_ENV })))
+    const port = tunnelPort()
+    const { code, stdout, stderr } = await collect(spawn(YTDLP, [...baseArgs(), ...args], { windowsHide: true, env: CHILD_ENV }))
+    if (code === 0) {
+      try {
+        return JSON.parse(stdout) as T
+      } catch {
+        throw new ServerError('unknown', 'respuesta ilegible de yt-dlp')
+      }
+    }
+    failure = classify(stderr)
+    if (!retryThroughTunnel(failure, port, attempt)) break
   }
-  if (code !== 0) throw classify(stderr)
-  try {
-    return JSON.parse(stdout) as T
-  } catch {
-    throw new ServerError('unknown', 'respuesta ilegible de yt-dlp')
-  }
+  throw failure
+}
+
+/** veces que se repite una consulta por el túnel cuando youtube la rechaza o la red se corta */
+export const RETRIES = 2
+
+/**
+ * decide si vale la pena repetir lo que falló saliendo por otro túnel. un corte de red se arregla con un túnel
+ * nuevo, y un rechazo de youtube con una identidad nueva de warp, que suele salir por otra ip. queda anotado en
+ * el registro de la función para saber cada cuánto pasa
+ */
+export function retryThroughTunnel(failure: ServerError, port: number | null, attempt: number): boolean {
+  if (port === null || (failure.code !== 'network' && failure.code !== 'bot')) return false
+  console.warn(`warp: ${failure.code} en el intento ${attempt}, se cambia ${failure.code === 'bot' ? 'de identidad' : 'de túnel'}`)
+  dropTunnel(port, failure.code === 'bot')
+  return attempt <= RETRIES
 }
 
 /**
