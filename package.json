@@ -1,7 +1,7 @@
 {
   "name": "grabbo",
   "private": true,
-  "version": "2.1.3",
+  "version": "2.2.0",
   "type": "module",
   "description": "Descarga videos y listas de YouTube en el formato y la calidad que elijas, sin instalar nada.",
   "license": "MIT",
@@ -15,6 +15,7 @@
     "api": "tsx watch server/dev.ts",
     "start": "npm run build && tsx server/dev.ts",
     "build": "tsc --noEmit && vite build",
+    "vendor": "tsx scripts/wireproxy.ts",
     "preview": "vite preview",
     "test": "vitest run"
   },

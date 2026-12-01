@@ -23,8 +23,9 @@ Thumbs.db
 .vscode
 .idea
 
-# el ejecutable de yt-dlp se descarga solo la primera vez que se usa
+# el ejecutable de yt-dlp se descarga solo la primera vez que se usa, y wireproxy al compilar en vercel
 server/bin
+server/vendor
 
 # las cookies de youtube son privadas, viven solo como variable en vercel
 *cookies*.txt

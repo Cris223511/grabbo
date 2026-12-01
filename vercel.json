@@ -1,7 +1,7 @@
 {
   "framework": "vite",
   "installCommand": "npm install",
-  "buildCommand": "npm run build",
+  "buildCommand": "npm run vendor && npm run build",
   "outputDirectory": "dist",
   "rewrites": [
     {
@@ -39,10 +39,11 @@
   "functions": {
     "api/download.ts": {
       "maxDuration": 300,
-      "includeFiles": "node_modules/ffmpeg-static/ffmpeg"
+      "includeFiles": "{node_modules/ffmpeg-static/ffmpeg,server/vendor/wireproxy}"
     },
     "api/info.ts": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "server/vendor/wireproxy"
     }
   }
 }

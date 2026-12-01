@@ -61,6 +61,8 @@ Las funciones de Vercel no conservan datos entre una petición y la siguiente. P
 
 Los archivos que caben en el disco de la función se generan completos antes de enviarse. Con los archivos de mayor tamaño se descarga primero el audio, y el video pasa de YouTube a FFmpeg y de FFmpeg al navegador sin almacenarse en el disco. De esta forma el tamaño del archivo no depende del espacio disponible en el servidor.
 
+YouTube rechaza las consultas que llegan desde centros de datos como los de Vercel. Por eso las funciones salen a internet por [WARP](https://one.one.one.one/), la red gratuita de Cloudflare, a través de un túnel que levanta [wireproxy](https://github.com/whyvl/wireproxy). Cada instancia registra su propia identidad en WARP al arrancar y comprueba el túnel antes de cada consulta. Si el túnel no responde, se abre otro con un punto de entrada distinto. Así el servidor no necesita la sesión de ninguna cuenta de Google.
+
 ## Cómo se elige la calidad
 
 YouTube no almacena un archivo por cada calidad. Almacena pistas de imagen y pistas de sonido por separado, en varios códecs. El servidor lee esa lista y determina qué calidades existen para cada formato de salida.
@@ -82,20 +84,9 @@ Estos límites corresponden al plan gratuito de Vercel.
 
 ## Publicar una copia propia
 
-YouTube rechaza las peticiones que provienen de servidores en la nube cuando no incluyen una sesión iniciada. Por eso el servidor necesita las cookies de una cuenta de Google. Se recomienda crear una cuenta exclusiva para este uso y no emplear la cuenta personal.
+Basta con crear un *fork* del repositorio e importarlo en [Vercel](https://vercel.com/). No es necesario cambiar ningún ajuste del proyecto ni crear variables de entorno. Durante la compilación se descarga wireproxy en una versión fija y se comprueba su huella, y el túnel hacia WARP se abre solo cuando la función recibe la primera consulta.
 
-1. Crear un *fork* del repositorio e importarlo en [Vercel](https://vercel.com/). No es necesario cambiar ningún ajuste del proyecto.
-2. En una ventana de incógnito, iniciar sesión en YouTube con la cuenta creada para este uso y abrir `https://www.youtube.com/robots.txt`.
-3. Exportar las cookies en formato Netscape con una extensión como *Get cookies.txt LOCALLY* y cerrar la ventana sin cerrar la sesión.
-4. Convertir el archivo a base64 con el comando siguiente y guardar el resultado en Vercel como variable de entorno `YT_COOKIES`, marcada como sensible.
-
-   ```
-   base64 -w0 cookies.txt
-   ```
-
-5. Volver a desplegar el proyecto.
-
-El archivo de cookies no debe subirse al repositorio. Las cookies caducan con el tiempo. Cuando YouTube empiece a rechazar las consultas, hay que repetir los pasos 2 a 5.
+Si WARP dejara de estar disponible, el túnel se puede apagar con `GRABBO_WARP=0`. En ese caso el servidor sale directo y usa las cookies de una sesión de YouTube guardadas en `YT_COOKIES`. Esas cookies conviene exportarlas de una cuenta creada solo para este uso, porque Google suele cerrar la sesión al detectarla desde un servidor.
 
 ## Desarrollo local
 
@@ -108,20 +99,24 @@ npm install
 npm run dev
 ```
 
-El comando `npm run dev` inicia la página con recarga automática y un servidor local que atiende las mismas rutas que en Vercel son funciones. Desde una conexión doméstica YouTube no exige cookies, por lo que no hace falta ninguna configuración adicional.
+El comando `npm run dev` inicia la página con recarga automática y un servidor local que atiende las mismas rutas que en Vercel son funciones. Desde una conexión doméstica YouTube no rechaza las consultas, así que en local el túnel queda apagado y no hace falta ninguna configuración adicional.
 
 | Comando | Qué hace |
 | ------- | -------- |
 | `npm run dev` | Inicia la página con recarga automática y el servidor local. |
 | `npm start` | Compila la página y la sirve junto al servidor local en `http://localhost:8787`. |
 | `npm run build` | Comprueba los tipos y genera la versión de producción en `dist`. |
+| `npm run vendor` | Descarga wireproxy en `server/vendor`. Vercel lo ejecuta antes de compilar. |
 | `npm test` | Ejecuta las pruebas automáticas. |
 
 ## Configuración
 
+Ninguna variable es obligatoria.
+
 | Variable | Para qué sirve |
 | -------- | -------------- |
-| `YT_COOKIES` | Cookies de una sesión de YouTube en formato Netscape, codificadas en base64. Es obligatoria en Vercel y opcional en local. |
+| `GRABBO_WARP` | Con `0` apaga el túnel de WARP y con `1` lo enciende fuera de Vercel. Por defecto solo se usa en Vercel. El túnel funciona únicamente en Linux de 64 bits. |
+| `YT_COOKIES` | Cookies de una sesión de YouTube en formato Netscape, codificadas en base64. Solo se usan cuando el túnel está apagado. |
 | `GRABBO_ORIGINS` | Direcciones adicionales desde las que se aceptan peticiones, separadas por comas. |
 | `GRABBO_PORT` | Puerto del servidor local de desarrollo. El valor por defecto es `8787`. |
 | `GRABBO_FFMPEG` | Ruta de un FFmpeg distinto del incluido. |
@@ -132,7 +127,8 @@ El comando `npm run dev` inicia la página con recarga automática y un servidor
 - Los videos pasan por el servidor únicamente durante la descarga y no se almacenan.
 - Las funciones solo atienden las peticiones de su propia página y rechazan las que provienen de otros sitios.
 - Los enlaces se validan en la página y de nuevo en el servidor. Solo se aceptan identificadores de YouTube.
-- Las cookies de YouTube se guardan como variable sensible en Vercel. No llegan al navegador ni al repositorio.
+- El servidor no usa ninguna cuenta de Google. La identidad de WARP se genera en cada instancia y no contiene datos de nadie.
+- wireproxy se descarga en una versión fija y se comprueba su huella antes de usarse.
 - El sitio envía cabeceras de seguridad y aplica una política de contenido estricta.
 
 ## Tecnologías
@@ -144,6 +140,7 @@ El comando `npm run dev` inicia la página con recarga automática y un servidor
 | Estilos | [Tailwind CSS](https://tailwindcss.com/) | Diseño y temas claro y oscuro |
 | Servidor | [Funciones de Vercel](https://vercel.com/docs/functions) sobre [Node.js](https://nodejs.org/) | Consulta y descarga, sin estado entre peticiones |
 | Descarga | [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Consulta a YouTube y obtención de las pistas |
+| Salida a internet | [Cloudflare WARP](https://one.one.one.one/) mediante [wireproxy](https://github.com/whyvl/wireproxy) | Túnel que YouTube acepta desde los servidores de Vercel |
 | Unión y conversión | [FFmpeg](https://ffmpeg.org/), mediante [ffmpeg-static](https://github.com/eugeneware/ffmpeg-static) | Unión de imagen y sonido, y conversión de audio |
 | Archivos zip | [client-zip](https://github.com/Touffy/client-zip) | Empaquetado de la lista en el navegador |
 | Despliegue | [Vercel](https://vercel.com/) | La página y sus funciones |
@@ -153,10 +150,11 @@ El comando `npm run dev` inicia la página con recarga automática y un servidor
 | Carpeta | Contenido |
 | ------- | --------- |
 | `api/` | Las dos funciones de Vercel, que delegan en `server/`. |
-| `server/` | Consultas, selección de calidades, descarga y servidor local de desarrollo. |
+| `server/` | Consultas, selección de calidades, descarga, túnel de WARP y servidor local de desarrollo. |
+| `scripts/` | Arranque del entorno de desarrollo y descarga de wireproxy para la compilación. |
 | `shared/` | Código común a la página y al servidor, con la lectura de enlaces y los tipos de la API. |
 | `src/` | La página, con sus componentes, su estado y los textos en español e inglés. |
-| `tests/` | Pruebas de la lectura de enlaces y de la selección de calidades. |
+| `tests/` | Pruebas de la lectura de enlaces, de la selección de calidades y del paquete de wireproxy. |
 
 ## Uso responsable
 

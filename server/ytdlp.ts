@@ -10,6 +10,7 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import ffmpegStatic from 'ffmpeg-static'
 import { BIN_DIR, COOKIES_B64, COOKIES_FILE, ON_VERCEL } from './config.js'
+import { dropTunnel, ensureTunnel, proxyArgs } from './warp.js'
 import type { ErrorCode } from '../shared/types.js'
 
 const WINDOWS = process.platform === 'win32'
@@ -78,13 +79,17 @@ async function prepare(): Promise<void> {
 
 let ready: Promise<void> | null = null
 
-/** deja listo lo que hace falta antes de la primera llamada. los pedidos que llegan a la vez comparten la misma espera */
-export function ensureReady(): Promise<void> {
+/**
+ * deja listo lo que hace falta antes de cada llamada. lo que se prepara una sola vez lo comparten los pedidos
+ * que llegan a la vez, y el túnel se revisa siempre porque puede haberse caído mientras la función dormía
+ */
+export async function ensureReady(): Promise<void> {
   ready ??= prepare().catch((e) => {
     ready = null
     throw e
   })
-  return ready
+  await ready
+  await ensureTunnel()
 }
 
 /** argumentos que acompañan a cualquier llamada */
@@ -106,7 +111,10 @@ export function baseArgs(): string[] {
     '--ffmpeg-location',
     FFMPEG,
   ]
-  if (COOKIES_B64) args.push('--cookies', COOKIES_FILE)
+  // por el túnel de warp youtube responde sin sesión, y mezclar una cuenta con esa ip solo arriesgaría la cuenta
+  const proxy = proxyArgs()
+  if (proxy.length) args.push(...proxy)
+  else if (COOKIES_B64) args.push('--cookies', COOKIES_FILE)
   return args
 }
 
@@ -125,8 +133,13 @@ export function collect(proc: ChildProcess): Promise<{ code: number | null; stdo
 /** ejecuta yt-dlp esperando un json por la salida, que es como entrega los datos de un video o una lista */
 export async function runJson<T>(args: string[]): Promise<T> {
   await ensureReady()
-  const proc = spawn(YTDLP, [...baseArgs(), ...args], { windowsHide: true, env: CHILD_ENV })
-  const { code, stdout, stderr } = await collect(proc)
+  let { code, stdout, stderr } = await collect(spawn(YTDLP, [...baseArgs(), ...args], { windowsHide: true, env: CHILD_ENV }))
+  // un corte del túnel a mitad de la consulta se resuelve abriendo otro y repitiendo una vez
+  if (code !== 0 && classify(stderr).code === 'network' && proxyArgs().length) {
+    dropTunnel()
+    await ensureReady()
+    ;({ code, stdout, stderr } = await collect(spawn(YTDLP, [...baseArgs(), ...args], { windowsHide: true, env: CHILD_ENV })))
+  }
   if (code !== 0) throw classify(stderr)
   try {
     return JSON.parse(stdout) as T
@@ -163,7 +176,7 @@ const PATTERNS: [RegExp, ErrorCode][] = [
   [/requested format is not available|no video formats found/i, 'noFormat'],
   [/no space left on device/i, 'limit'],
   [/ffmpeg|ffprobe|postprocessing/i, 'ffmpeg'],
-  [/getaddrinfo|timed out|connection (reset|refused|aborted)|network is unreachable|unable to download webpage|temporary failure in name resolution|ssl/i, 'network'],
+  [/getaddrinfo|timed out|connection (reset|refused|aborted)|network is unreachable|host unreachable|socks|proxyerror|unable to download (webpage|api page)|temporary failure in name resolution|ssl/i, 'network'],
 ]
 
 /** convierte el mensaje de error de yt-dlp en un código que la página sabe explicar */

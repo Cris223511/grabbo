@@ -13,6 +13,7 @@ import { DISK_BUDGET, JOBS_DIR, STALL_LIMIT, TIME_LIMIT } from './config.js'
 import { diskNeed, forget, getVideo, type Probed } from './info.js'
 import { planKey, type Plan } from './ladder.js'
 import { baseArgs, CHILD_ENV, classify, ServerError, ensureReady, FFMPEG, killTree, YTDLP } from './ytdlp.js'
+import { dropTunnel } from './warp.js'
 import { FRAME_DATA, FRAME_EVENT, isVideoFormat, resolveQuality, type DownloadEvent, type OutputFormat, type Pick } from '../shared/types.js'
 import { watchUrl } from '../shared/youtube.js'
 
@@ -272,6 +273,11 @@ export async function streamDownload(res: ServerResponse, req: DownloadRequest):
     const attempt = (source: string[]) => (direct && plan.tracks ? passThrough(plan, source) : buildFile(plan, source).then((r) => ({ ...r, sent: false })))
     let result = await attempt(['--load-info-json', probed.rawFile])
     if (result.code !== 0 && !result.sent && !stopped) {
+      // si lo que falló fue la red, el túnel se reemplaza antes de volver a intentarlo
+      if (classify(result.stderr).code === 'network') {
+        dropTunnel()
+        await ensureReady()
+      }
       forget(req.videoId)
       await fs.rm(dir, { recursive: true, force: true })
       await fs.mkdir(dir, { recursive: true })

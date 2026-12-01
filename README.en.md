@@ -61,6 +61,8 @@ Vercel functions keep no data between one request and the next. For that reason 
 
 Files that fit on the function's disk are generated in full before being sent. For larger files the audio is downloaded first, and the video goes from YouTube to FFmpeg and from FFmpeg to the browser without being stored on disk. As a result, file size does not depend on the space available on the server.
 
+YouTube rejects requests coming from data centres such as Vercel's. For that reason the functions reach the internet through [WARP](https://one.one.one.one/), Cloudflare's free network, using a tunnel set up by [wireproxy](https://github.com/whyvl/wireproxy). Each instance registers its own WARP identity when it starts and checks the tunnel before every request. If the tunnel does not respond, another one is opened through a different entry point. The server therefore needs no Google account session.
+
 ## How quality is chosen
 
 YouTube does not store one file per quality. It stores picture tracks and sound tracks separately, in several codecs. The server reads that list and determines which qualities exist for each output format.
@@ -82,20 +84,9 @@ These limits come from Vercel's free plan.
 
 ## Publishing your own copy
 
-YouTube rejects requests coming from cloud servers when they carry no signed-in session. This is why the server needs the cookies of a Google account. Creating an account used only for this purpose is recommended, instead of using a personal one.
+Forking the repository and importing it into [Vercel](https://vercel.com/) is enough. No project setting needs to change and no environment variable is required. During the build wireproxy is downloaded at a pinned version and its checksum is verified, and the tunnel to WARP opens by itself when the function receives its first request.
 
-1. Fork the repository and import it into [Vercel](https://vercel.com/). No project setting needs to change.
-2. In an incognito window, sign in to YouTube with the account created for this purpose and open `https://www.youtube.com/robots.txt`.
-3. Export the cookies in Netscape format with an extension such as *Get cookies.txt LOCALLY* and close the window without signing out.
-4. Convert the file to base64 with the following command and store the result in Vercel as the `YT_COOKIES` environment variable, marked as sensitive.
-
-   ```
-   base64 -w0 cookies.txt
-   ```
-
-5. Redeploy the project.
-
-The cookies file must not be pushed to the repository. Cookies expire over time. When YouTube starts rejecting requests, steps 2 to 5 have to be repeated.
+Should WARP stop being available, the tunnel can be switched off with `GRABBO_WARP=0`. The server then connects directly and uses the YouTube session cookies stored in `YT_COOKIES`. Those cookies are best exported from an account created only for this purpose, because Google tends to close the session when it detects it from a server.
 
 ## Local development
 
@@ -108,20 +99,24 @@ npm install
 npm run dev
 ```
 
-The `npm run dev` command starts the page with hot reload and a local server that answers the same routes that are functions on Vercel. From a home connection YouTube does not require cookies, so no further setup is needed.
+The `npm run dev` command starts the page with hot reload and a local server that answers the same routes that are functions on Vercel. From a home connection YouTube does not reject requests, so locally the tunnel stays off and no further setup is needed.
 
 | Command | What it does |
 | ------- | ------------ |
 | `npm run dev` | Starts the page with hot reload and the local server. |
 | `npm start` | Builds the page and serves it next to the local server at `http://localhost:8787`. |
 | `npm run build` | Checks types and produces the production build in `dist`. |
+| `npm run vendor` | Downloads wireproxy into `server/vendor`. Vercel runs it before building. |
 | `npm test` | Runs the automated tests. |
 
 ## Configuration
 
+No variable is required.
+
 | Variable | What it is for |
 | -------- | -------------- |
-| `YT_COOKIES` | Cookies of a YouTube session in Netscape format, base64-encoded. Required on Vercel and optional locally. |
+| `GRABBO_WARP` | `0` switches the WARP tunnel off and `1` switches it on outside Vercel. By default it is used only on Vercel. The tunnel works only on 64-bit Linux. |
+| `YT_COOKIES` | Cookies of a YouTube session in Netscape format, base64-encoded. Used only when the tunnel is off. |
 | `GRABBO_ORIGINS` | Additional addresses from which requests are accepted, separated by commas. |
 | `GRABBO_PORT` | Port of the local development server. The default value is `8787`. |
 | `GRABBO_FFMPEG` | Path to an FFmpeg other than the bundled one. |
@@ -132,7 +127,8 @@ The `npm run dev` command starts the page with hot reload and a local server tha
 - Videos pass through the server only during the download and are not stored.
 - The functions only serve requests from their own page and reject those coming from other sites.
 - Links are validated on the page and again on the server. Only YouTube identifiers are accepted.
-- The YouTube cookies are stored as a sensitive variable on Vercel. They do not reach the browser or the repository.
+- The server uses no Google account. The WARP identity is generated in each instance and contains nobody's data.
+- wireproxy is downloaded at a pinned version and its checksum is verified before use.
 - The site sends security headers and applies a strict content policy.
 
 ## Technologies
@@ -144,6 +140,7 @@ The `npm run dev` command starts the page with hot reload and a local server tha
 | Styles | [Tailwind CSS](https://tailwindcss.com/) | Layout and light and dark themes |
 | Server | [Vercel Functions](https://vercel.com/docs/functions) on [Node.js](https://nodejs.org/) | Querying and downloading, with no state between requests |
 | Download | [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Querying YouTube and fetching the tracks |
+| Internet access | [Cloudflare WARP](https://one.one.one.one/) through [wireproxy](https://github.com/whyvl/wireproxy) | Tunnel that YouTube accepts from Vercel's servers |
 | Merging and conversion | [FFmpeg](https://ffmpeg.org/), through [ffmpeg-static](https://github.com/eugeneware/ffmpeg-static) | Merging picture and sound, and converting audio |
 | Zip files | [client-zip](https://github.com/Touffy/client-zip) | Packing the playlist in the browser |
 | Deployment | [Vercel](https://vercel.com/) | The page and its functions |
@@ -153,10 +150,11 @@ The `npm run dev` command starts the page with hot reload and a local server tha
 | Folder | Contents |
 | ------ | -------- |
 | `api/` | The two Vercel functions, which delegate to `server/`. |
-| `server/` | Queries, quality selection, download and local development server. |
+| `server/` | Queries, quality selection, download, WARP tunnel and local development server. |
+| `scripts/` | Development environment startup and the wireproxy download for the build. |
 | `shared/` | Code common to the page and the server, with link parsing and the API types. |
 | `src/` | The page, with its components, its state and the texts in Spanish and English. |
-| `tests/` | Tests for link parsing and quality selection. |
+| `tests/` | Tests for link parsing, quality selection and the wireproxy package. |
 
 ## Responsible use
 

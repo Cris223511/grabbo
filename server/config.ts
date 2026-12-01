@@ -42,7 +42,17 @@ export const MAX_PROBES = 4
 export const INFO_TTL = 20 * 60_000
 export const PLAYLIST_LIMIT = 1000
 
-/** cookies de una sesión de youtube en formato netscape y codificadas en base64. sin ellas youtube rechaza a los servidores */
+/**
+ * en vercel las consultas salen por warp, porque youtube rechaza las ip de los centros de datos. en un equipo
+ * propio no hace falta, ya que la conexión de casa pasa sin problemas. GRABBO_WARP=0 lo apaga y GRABBO_WARP=1
+ * lo fuerza, aunque el túnel solo funciona en linux de 64 bits
+ */
+export const USE_WARP = process.env.GRABBO_WARP ? process.env.GRABBO_WARP === '1' : ON_VERCEL
+
+/**
+ * cookies de una sesión de youtube en formato netscape y codificadas en base64. son el plan b para quien apague
+ * warp, y no se envían cuando el túnel está abierto
+ */
 export const COOKIES_B64 = process.env.YT_COOKIES?.trim() || null
 export const COOKIES_FILE = path.join(os.tmpdir(), 'grabbo-cookies.txt')
 

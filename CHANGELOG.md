@@ -4,6 +4,14 @@ Este documento recoge los cambios importantes de Grabbo, de la versión más rec
 
 El formato sigue la convención de [Keep a Changelog](https://keepachangelog.com/es/) y el versionado es [semántico](https://semver.org/lang/es/). El primer número marca los cambios mayores, el segundo las funciones nuevas y el tercero las correcciones.
 
+## 2.2.0 (2026-12-01)
+
+- **Sin cookies.** El servidor ya no depende de la sesión de una cuenta de Google. Las consultas y las descargas salen por WARP, la red gratuita de Cloudflare, que YouTube acepta. Las cookies de una cuenta nueva duraban menos de un día antes de que Google cerrara la sesión.
+- **Túnel en cada función.** Cada instancia registra su propia identidad en WARP y abre el túnel con wireproxy. Antes de cada consulta se comprueba que el túnel lleve tráfico, y si no responde se abre otro con un punto de entrada distinto.
+- **Descargas más rápidas.** Por el túnel los archivos llegan unas tres veces más rápido que con las cookies. Un video de 4 minutos en 1080p tarda unos 30 segundos.
+- **wireproxy en la compilación.** El ejecutable se descarga en una versión fija, se comprueba su huella y viaja dentro de las funciones. Si no se puede obtener, la compilación se detiene.
+- **Plan b.** Con `GRABBO_WARP=0` el túnel se apaga y el servidor vuelve a usar las cookies de `YT_COOKIES`, si existen.
+
 ## 2.1.3 (2026-11-30)
 
 - **Título de la portada.** El brillo de la palabra «gratis» se repite cada 2,6 segundos, en lugar de cada 3,6.
