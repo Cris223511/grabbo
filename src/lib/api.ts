@@ -17,15 +17,34 @@ export class ApiFailure extends Error {
 export type InfoResult = { kind: 'video'; video: VideoInfo; listId: string | null } | { kind: 'playlist'; playlist: PlaylistInfo }
 
 /**
- * youtube decide qué videos deja ver según el país, y el país es el de la región donde corre la función. las
- * rutas principales están en são paulo y hay una copia en washington. si un video está bloqueado en brasil se
- * pide a la copia, y se recuerda qué ruta le sirvió para que la descarga vaya directo por ella
+ * las rutas principales corren en são paulo y hay una copia en washington, que sale a internet por otro país
+ * y con otras ip. el servidor ya repite por su cuenta con otras ip de su región, y cuando aun así no lo logra,
+ * la página lo intenta en la otra región. se recuerda qué región le sirvió a cada video para empezar por ella
  */
-const MAIN = '/api'
-const SPARE = '/api/us'
-const spareFor = new Set<string>()
+const ROUTES = ['/api', '/api/us']
+const preferred = new Map<string, string>()
 
-const blockedByCountry = (e: unknown) => e instanceof ApiFailure && e.code === 'region'
+const routesFor = (videoId: string | null) => {
+  const first = videoId ? preferred.get(videoId) : undefined
+  return first ? [first, ...ROUTES.filter((r) => r !== first)] : ROUTES
+}
+
+// lo que puede salir distinto desde otro país o con otra ip. un video privado o eliminado lo es en todas partes
+const PASSING: FailCode[] = ['region', 'bot', 'network', 'noFormat', 'unknown', 'offline']
+
+/** prueba cada región por turno mientras el fallo sea de los que pueden cambiar en otra */
+async function acrossRoutes<T>(routes: string[], run: (base: string) => Promise<T>, again: (e: ApiFailure) => boolean): Promise<{ value: T; base: string }> {
+  let failure: unknown = new ApiFailure('unknown')
+  for (const base of routes) {
+    try {
+      return { value: await run(base), base }
+    } catch (e) {
+      failure = e
+      if (!(e instanceof ApiFailure) || !again(e)) break
+    }
+  }
+  throw failure
+}
 
 async function infoFrom(base: string, url: string): Promise<InfoResult> {
   let res: Response
@@ -39,15 +58,11 @@ async function infoFrom(base: string, url: string): Promise<InfoResult> {
   return data
 }
 
+/** una consulta que tardó demasiado también se repite en la otra región, porque solo cuesta esperar */
 async function info(url: string): Promise<InfoResult> {
-  try {
-    return await infoFrom(MAIN, url)
-  } catch (e) {
-    if (!blockedByCountry(e)) throw e
-    const result = await infoFrom(SPARE, url)
-    if (result.kind === 'video') spareFor.add(result.video.id)
-    return result
-  }
+  const { value, base } = await acrossRoutes(ROUTES, (b) => infoFrom(b, url), (e) => e.code === 'limit' || PASSING.includes(e.code))
+  if (value.kind === 'video') preferred.set(value.video.id, base)
+  return value
 }
 
 export interface DownloadRequest {
@@ -136,18 +151,13 @@ async function downloadFrom(base: string, req: DownloadRequest, signal: AbortSig
 }
 
 /**
- * el bloqueo por país llega antes de cualquier byte, porque el servidor consulta el video al empezar. un video
- * de una lista, o uno que quedó de una sesión anterior, puede descubrirlo recién aquí y pasar a la copia
+ * la descarga empieza por la región que respondió la consulta del video. una que se cortó por tiempo no se
+ * repite, porque en la otra región tardaría lo mismo, y una cancelada tampoco, porque así lo pidió la persona
  */
 async function download(req: DownloadRequest, signal: AbortSignal, onEvent: (e: DownloadEvent) => void, onBytes: (received: number) => void): Promise<Blob> {
-  if (spareFor.has(req.videoId)) return downloadFrom(SPARE, req, signal, onEvent, onBytes)
-  try {
-    return await downloadFrom(MAIN, req, signal, onEvent, onBytes)
-  } catch (e) {
-    if (!blockedByCountry(e)) throw e
-    spareFor.add(req.videoId)
-    return downloadFrom(SPARE, req, signal, onEvent, onBytes)
-  }
+  const { value, base } = await acrossRoutes(routesFor(req.videoId), (b) => downloadFrom(b, req, signal, onEvent, onBytes), (e) => !signal.aborted && PASSING.includes(e.code))
+  preferred.set(req.videoId, base)
+  return value
 }
 
 export const api = { info, download }

@@ -1,7 +1,7 @@
 {
   "name": "grabbo",
   "private": true,
-  "version": "2.2.2",
+  "version": "2.2.3",
   "type": "module",
   "description": "Descarga videos y listas de YouTube en el formato y la calidad que elijas, sin instalar nada.",
   "license": "MIT",

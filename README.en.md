@@ -65,6 +65,8 @@ YouTube rejects requests coming from data centres such as Vercel's. For that rea
 
 YouTube also decides which videos can be watched based on the country the request comes from, and that country is the one of the region where the function runs. The main functions run in São Paulo, and `api/us/` holds a copy of both that runs in Washington. When YouTube answers that a video is not available in Brazil, the page repeats the request on the copy and downloads the video from there.
 
+Each region retries on its own, with a new WARP identity, the requests that fail for reasons tied to the exit IP, such as a YouTube rejection, a network drop or a session that only receives encrypted formats. If the region uses up its three attempts, the page moves on to the other one. Failures that belong to the video itself, such as a private or removed video, are reported right away.
+
 ## How quality is chosen
 
 YouTube does not store one file per quality. It stores picture tracks and sound tracks separately, in several codecs. The server reads that list and determines which qualities exist for each output format.
@@ -157,7 +159,7 @@ No variable is required.
 | `scripts/` | Development environment startup and the wireproxy download for the build. |
 | `shared/` | Code common to the page and the server, with link parsing and the API types. |
 | `src/` | The page, with its components, its state and the texts in Spanish and English. |
-| `tests/` | Tests for link parsing, quality selection, the wireproxy package, error classification and the Washington fallback. |
+| `tests/` | Tests for link parsing, quality selection, the wireproxy package, error classification, retries and the switch from one region to the other. |
 
 ## Responsible use
 

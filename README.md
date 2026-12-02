@@ -65,6 +65,8 @@ YouTube rechaza las consultas que llegan desde centros de datos como los de Verc
 
 YouTube también decide qué videos se pueden ver según el país desde el que llega la consulta, y ese país es el de la región donde corre la función. Las funciones principales corren en São Paulo, y en `api/us/` hay una copia de ambas que corre en Washington. Cuando YouTube responde que un video no está disponible en Brasil, la página repite la consulta en la copia y descarga el video desde allí.
 
+Cada región repite por su cuenta, con otra identidad de WARP, las consultas que fallan por algo que depende de la ip de salida, como un rechazo de YouTube, un corte de red o una sesión que solo recibe formatos cifrados. Si la región agota sus tres intentos, la página pasa a la otra. Los fallos propios del video, como un video privado o eliminado, se informan de inmediato.
+
 ## Cómo se elige la calidad
 
 YouTube no almacena un archivo por cada calidad. Almacena pistas de imagen y pistas de sonido por separado, en varios códecs. El servidor lee esa lista y determina qué calidades existen para cada formato de salida.
@@ -157,7 +159,7 @@ Ninguna variable es obligatoria.
 | `scripts/` | Arranque del entorno de desarrollo y descarga de wireproxy para la compilación. |
 | `shared/` | Código común a la página y al servidor, con la lectura de enlaces y los tipos de la API. |
 | `src/` | La página, con sus componentes, su estado y los textos en español e inglés. |
-| `tests/` | Pruebas de la lectura de enlaces, de la selección de calidades, del paquete de wireproxy, de la clasificación de errores y del respaldo en Washington. |
+| `tests/` | Pruebas de la lectura de enlaces, de la selección de calidades, del paquete de wireproxy, de la clasificación de errores, de los reintentos y del paso de una región a otra. |
 
 ## Uso responsable
 

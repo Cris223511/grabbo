@@ -4,6 +4,12 @@ Este documento recoge los cambios importantes de Grabbo, de la versión más rec
 
 El formato sigue la convención de [Keep a Changelog](https://keepachangelog.com/es/) y el versionado es [semántico](https://semver.org/lang/es/). El primer número marca los cambios mayores, el segundo las funciones nuevas y el tercero las correcciones.
 
+## 2.2.3 (2026-12-01)
+
+- **Más reintentos en el servidor.** Además del rechazo de YouTube y de los cortes de red, se repiten con otra identidad de WARP los videos que llegan sin formatos y los errores que yt-dlp no sabe nombrar. YouTube a veces entrega a una sesión solo formatos cifrados, y con otra ip el mismo video sale bien.
+- **Otra región ante cualquier fallo pasajero.** Si el servidor agota sus intentos, la página repite la consulta o la descarga en la otra región, que sale por otro país y con otras ip. Antes solo lo hacía con los bloqueos por país. Un video privado, eliminado o con restricción de edad no se repite, y tampoco una descarga cancelada o cortada por tiempo.
+- **Pruebas.** Se agregan las de los reintentos del servidor y las del paso de una región a otra.
+
 ## 2.2.2 (2026-12-01)
 
 - **Funciones en São Paulo.** Las funciones corrían en Washington, así que WARP salía por Estados Unidos y YouTube aplicaba los bloqueos de ese país. Ahora corren en São Paulo, más cerca de quienes usan la página en Latinoamérica.

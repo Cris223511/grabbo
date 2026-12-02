@@ -53,6 +53,37 @@ describe('respaldo en otra región cuando youtube bloquea el país', () => {
     expect(calls).toHaveLength(1)
   })
 
+  it('pasa a la otra región cuando youtube rechaza la consulta o no entrega formatos', async () => {
+    const calls: string[] = []
+    const replies = [json(502, { error: 'bot' }), json(200, video('eeeeeeeeeee')), framed({ type: 'error', error: 'noFormat' }), framed({ type: 'error', error: 'limit' })]
+    vi.stubGlobal('fetch', async (url: string) => (calls.push(url), replies.shift()!))
+
+    expect((await api.info('https://www.youtube.com/watch?v=eeeeeeeeeee')).kind).toBe('video')
+    await expect(api.download({ videoId: 'eeeeeeeeeee', format: 'mp4', pick: 'max' }, new AbortController().signal, () => {}, () => {})).rejects.toMatchObject({ code: 'limit' })
+
+    expect(calls[0]).toMatch(/^\/api\/info\?/)
+    expect(calls[1]).toMatch(/^\/api\/us\/info\?/)
+    // la descarga empieza por la región que respondió la consulta, y si falla de paso vuelve a la principal
+    expect(calls[2]).toMatch(/^\/api\/us\/download\?/)
+    expect(calls[3]).toMatch(/^\/api\/download\?/)
+  })
+
+  it('no repite una descarga que se cortó por tiempo ni una cancelada', async () => {
+    const calls: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => (calls.push(url), framed({ type: 'error', error: 'limit' })))
+    await expect(api.download({ videoId: 'fffffffffff', format: 'mp4', pick: 'max' }, new AbortController().signal, () => {}, () => {})).rejects.toMatchObject({ code: 'limit' })
+    expect(calls).toHaveLength(1)
+
+    const stop = new AbortController()
+    stop.abort()
+    vi.stubGlobal('fetch', async (url: string) => {
+      calls.push(url)
+      throw new DOMException('cancelada', 'AbortError')
+    })
+    await expect(api.download({ videoId: 'ggggggggggg', format: 'mp4', pick: 'max' }, stop.signal, () => {}, () => {})).rejects.toMatchObject({ code: 'canceled' })
+    expect(calls).toHaveLength(2)
+  })
+
   it('explica el bloqueo si las dos regiones lo tienen', async () => {
     vi.stubGlobal('fetch', async () => blocked())
     await expect(api.info('https://www.youtube.com/watch?v=ddddddddddd')).rejects.toMatchObject({ code: 'region' })

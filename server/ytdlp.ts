@@ -9,7 +9,7 @@ import path from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import ffmpegStatic from 'ffmpeg-static'
-import { BIN_DIR, COOKIES_B64, COOKIES_FILE, ON_VERCEL } from './config.js'
+import { BIN_DIR, COOKIES_B64, COOKIES_FILE, ON_VERCEL, USE_WARP } from './config.js'
 import { dropTunnel, ensureTunnel, proxyArgs, tunnelPort } from './warp.js'
 import type { ErrorCode } from '../shared/types.js'
 
@@ -150,18 +150,28 @@ export async function runJson<T>(args: string[]): Promise<T> {
   throw failure
 }
 
-/** veces que se repite una consulta por el túnel cuando youtube la rechaza o la red se corta */
+/** veces que se repite una consulta por otro túnel cuando falla por algo que depende de la salida */
 export const RETRIES = 2
 
 /**
+ * fallos que dependen de la ip de salida y no del video. además del rechazo directo, youtube a veces le da a
+ * una sesión solo formatos cifrados, y yt-dlp lo cuenta como que el video no tiene formatos. lo que yt-dlp no
+ * sabe nombrar suele ser un 403 o una respuesta a medias, y también vale la pena repetirlo
+ */
+const DEPENDS_ON_IP: ErrorCode[] = ['bot', 'noFormat', 'unknown']
+
+/**
  * decide si vale la pena repetir lo que falló saliendo por otro túnel. un corte de red se arregla con un túnel
- * nuevo, y un rechazo de youtube con una identidad nueva de warp, que suele salir por otra ip. queda anotado en
- * el registro de la función para saber cada cuánto pasa
+ * nuevo, y lo demás con una identidad nueva de warp, que suele salir por otra ip. si el túnel no había llegado
+ * a abrirse, el siguiente intento lo vuelve a levantar. queda anotado en el registro de la función para saber
+ * cada cuánto pasa
  */
 export function retryThroughTunnel(failure: ServerError, port: number | null, attempt: number): boolean {
-  if (port === null || (failure.code !== 'network' && failure.code !== 'bot')) return false
-  console.warn(`warp: ${failure.code} en el intento ${attempt}, se cambia ${failure.code === 'bot' ? 'de identidad' : 'de túnel'}`)
-  dropTunnel(port, failure.code === 'bot')
+  if (!USE_WARP) return false
+  const renew = DEPENDS_ON_IP.includes(failure.code)
+  if (!renew && failure.code !== 'network') return false
+  console.warn(`warp: ${failure.code} en el intento ${attempt}, se cambia ${renew ? 'de identidad' : 'de túnel'}`)
+  dropTunnel(port, renew)
   return attempt <= RETRIES
 }
 
