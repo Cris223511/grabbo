@@ -4,7 +4,7 @@ import { create } from 'zustand'
 import { downloadZip } from 'client-zip'
 import { api, ApiFailure, saveBlob, type FailCode } from '../lib/api'
 import { useSettings } from './settings'
-import { parseYouTubeLink, playlistUrl, splitLinks, watchUrl, type ParsedLink } from '../../shared/youtube'
+import { isMix, parseYouTubeLink, playlistUrl, splitLinks, watchUrl, type ParsedLink } from '../../shared/youtube'
 import { resolveQuality, type JobStatus, type OutputFormat, type Pick, type Quality, type VideoInfo } from '../../shared/types'
 
 export interface Item {
@@ -38,8 +38,8 @@ interface WorkspaceState {
   order: string[]
   /** la lista de reproducción de la que salió el contenido, si vino de una */
   source: Source | null
-  /** lista a la que pertenece el video recién añadido, para ofrecer traerla entera */
-  offer: string | null
+  /** lista a la que pertenece el video recién añadido, para ofrecer traerla entera. un mix necesita además el video */
+  offer: { listId: string; videoId: string } | null
   adding: boolean
   /** los videos de la tanda en curso, con los que se calcula el avance general */
   batch: string[]
@@ -268,10 +268,12 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
       let lastError: FailCode | null = null
       for (const link of links) {
         try {
-          const result = await api.info(link.kind === 'video' ? watchUrl(link.videoId) : playlistUrl(link.listId))
+          const result = await api.info(link.kind === 'video' ? watchUrl(link.videoId) : playlistUrl(link.listId, link.seed))
           if (result.kind === 'video') {
             addEntries([blank(result.video.id, fromInfo(result.video))])
-            set({ offer: links.length === 1 && result.listId ? result.listId : null })
+            // la lista sale del enlace que se pegó, porque al servidor solo se le pregunta por el video
+            const listId = link.kind === 'video' ? link.listId : null
+            set({ offer: links.length === 1 && listId ? { listId, videoId: result.video.id } : null })
           } else {
             const p = result.playlist
             addEntries(p.entries.map((e) => blank(e.id, { title: e.title, channel: e.channel, duration: e.duration })))
@@ -288,10 +290,10 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
   },
 
   acceptOffer: async () => {
-    const listId = get().offer
-    if (!listId) return null
+    const offer = get().offer
+    if (!offer) return null
     set({ offer: null })
-    return get().add(playlistUrl(listId))
+    return get().add(playlistUrl(offer.listId, isMix(offer.listId) ? offer.videoId : undefined))
   },
   dismissOffer: () => set({ offer: null }),
 

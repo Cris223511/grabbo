@@ -43,6 +43,7 @@
 - **Calidad general y por video.** La calidad elegida para la lista se aplica a cada video que la tenga. Un video que no la alcanza usa la más alta que tenga por debajo. Además, cada fila tiene su propio selector.
 - **Orden de la lista.** Las filas se arrastran a otra posición o se mueven con las flechas del teclado. El archivo .zip numera los videos en ese orden.
 - **Enlaces admitidos.** Videos, Shorts, transmisiones ya terminadas, videos incrustados y listas. También se pueden pegar varios enlaces en una sola vez.
+- **Mix de YouTube.** Un video que se abre desde un Mix ofrece traer el resto de esa lista. Como YouTube la sigue alargando sin fin, se toman los primeros 50 videos.
 - **Guardado.** Un video individual se guarda automáticamente al terminar. Con varios videos se puede guardar todo en un .zip o cada archivo por separado.
 - **Vista previa.** Cada video se abre en una ventana con su miniatura, el reproductor y las calidades disponibles.
 - **Avance de la descarga.** Porcentaje, velocidad y tiempo restante de cada video y del conjunto. La descarga se puede cancelar en cualquier momento.

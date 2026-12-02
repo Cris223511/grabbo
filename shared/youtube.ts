@@ -3,7 +3,8 @@
 
 export type ParsedLink =
   | { kind: 'video'; videoId: string; listId: string | null }
-  | { kind: 'playlist'; listId: string }
+  // seed solo existe en los mix, que youtube no muestra como lista sino junto al video desde el que se abren
+  | { kind: 'playlist'; listId: string; seed?: string }
 
 const HOSTS = new Set([
   'youtube.com',
@@ -23,12 +24,18 @@ const LIST_ID = /^[A-Za-z0-9_-]{10,64}$/
 const ID_PATHS = new Set(['shorts', 'live', 'embed', 'v', 'e'])
 
 /**
- * las listas que youtube arma solas (mixes, radios, la cola de reproducción) no tienen un contenido fijo,
- * así que no se tratan como listas descargables y solo se toma el video del enlace
+ * un mix es la lista que youtube arma a partir de un video, con otros parecidos, y que sigue creciendo mientras
+ * se reproduce. no tiene página propia, solo se abre junto a un video
+ */
+export const isMix = (listId: string) => listId.startsWith('RD')
+
+/**
+ * la cola de reproducción, "ver más tarde", los "me gusta" y el mix personal dependen de la cuenta de quien
+ * mira, y el servidor no tiene ninguna. de esos enlaces solo se toma el video
  */
 function usableList(id: string | null): string | null {
   if (!id || !LIST_ID.test(id)) return null
-  if (/^(RD|UL|TL)/.test(id) || id === 'WL' || id === 'LL') return null
+  if (/^(UL|TL|RDMM)/.test(id) || id === 'WL' || id === 'LL') return null
   return id
 }
 
@@ -62,8 +69,11 @@ export function parseYouTubeLink(input: string): ParsedLink | null {
   }
 
   if (videoId && VIDEO_ID.test(videoId)) return { kind: 'video', videoId, listId }
-  if (listId) return { kind: 'playlist', listId }
-  return null
+  if (!listId) return null
+  if (!isMix(listId)) return { kind: 'playlist', listId }
+  // el video del mix llega en el parámetro v. si no viene, youtube lo arma con el que nombra la propia lista
+  const seed = url.searchParams.get('v') ?? listId.slice(-11)
+  return VIDEO_ID.test(seed) ? { kind: 'playlist', listId, seed } : null
 }
 
 /** separa un texto pegado en los enlaces que contiene, uno por línea o separados por espacios */
@@ -75,6 +85,12 @@ export function splitLinks(text: string): string[] {
 }
 
 export const watchUrl = (videoId: string) => `https://www.youtube.com/watch?v=${videoId}`
-export const playlistUrl = (listId: string) => `https://www.youtube.com/playlist?list=${listId}`
+/**
+ * enlace con el que la página pide una lista entera. en un mix lleva además el video desde el que se abre, que
+ * youtube no usa en esta dirección pero el servidor sí, para pedir el mix como lo pide el reproductor
+ */
+export const playlistUrl = (listId: string, seed?: string) => `https://www.youtube.com/playlist?list=${listId}${seed ? `&v=${seed}` : ''}`
+/** dirección desde la que yt-dlp puede leer un mix, porque la de lista youtube la rechaza */
+export const mixUrl = (listId: string, seed: string) => `https://www.youtube.com/watch?v=${seed}&list=${listId}`
 /** mqdefault es la miniatura pequeña sin franjas negras, y hq720 la grande, que no todos los videos tienen */
 export const thumbUrl = (videoId: string, name: 'mqdefault' | 'hqdefault' | 'hq720' = 'mqdefault') => `https://i.ytimg.com/vi/${videoId}/${name}.jpg`

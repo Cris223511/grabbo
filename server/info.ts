@@ -3,10 +3,10 @@
 
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { DISK_BUDGET, INFO_DIR, INFO_TTL, MAX_PROBES, PLAYLIST_LIMIT, SOUND_ROOM, YTDLP_UNPACK } from './config.js'
+import { DISK_BUDGET, INFO_DIR, INFO_TTL, MAX_PROBES, MIX_LIMIT, PLAYLIST_LIMIT, SOUND_ROOM, YTDLP_UNPACK } from './config.js'
 import { buildLadder, planKey, type Ladder, type Plan, type RawFormat } from './ladder.js'
 import { ServerError, runJson } from './ytdlp.js'
-import { playlistUrl, thumbUrl, watchUrl } from '../shared/youtube.js'
+import { mixUrl, playlistUrl, thumbUrl, watchUrl } from '../shared/youtube.js'
 import { isVideoFormat, OUTPUT_FORMATS, type PlaylistInfo, type VideoInfo } from '../shared/types.js'
 
 interface RawVideo {
@@ -147,11 +147,12 @@ export async function getVideo(videoId: string): Promise<Probed> {
 
 const GONE = /^\[(private|deleted) video\]$/i
 
-export async function getPlaylist(listId: string): Promise<PlaylistInfo> {
+/** seed llega solo con los mix, que youtube abre junto a un video y no desde la dirección de lista */
+export async function getPlaylist(listId: string, seed?: string): Promise<PlaylistInfo> {
+  const source = seed ? mixUrl(listId, seed) : playlistUrl(listId)
+  const limit = seed ? MIX_LIMIT : PLAYLIST_LIMIT
   // la lista se pide "plana": solo títulos y duraciones, sin consultar cada video, y así llega en un par de segundos
-  const raw = await probeSlot(() =>
-    runJson<RawPlaylist>(['-J', '--flat-playlist', '--yes-playlist', '--playlist-end', String(PLAYLIST_LIMIT), playlistUrl(listId)]),
-  )
+  const raw = await probeSlot(() => runJson<RawPlaylist>(['-J', '--flat-playlist', '--yes-playlist', '--playlist-end', String(limit), source]))
   const seen = new Set<string>()
   const entries: PlaylistInfo['entries'] = []
   let unavailable = 0

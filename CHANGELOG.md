@@ -4,6 +4,12 @@ Este documento recoge los cambios importantes de Grabbo, de la versión más rec
 
 El formato sigue la convención de [Keep a Changelog](https://keepachangelog.com/es/) y el versionado es [semántico](https://semver.org/lang/es/). El primer número marca los cambios mayores, el segundo las funciones nuevas y el tercero las correcciones.
 
+## 2.3.0 (2026-12-01)
+
+- **Mix de YouTube.** Un video que se abre desde un Mix ofrece traer el resto de esa lista. Como YouTube la sigue alargando sin fin, se toman los primeros 50 videos. Antes, de un Mix solo se tomaba el video.
+- **Aviso de lista.** El aviso para traer la lista completa de un video no aparecía desde la versión 1.0.0, porque la página consultaba el video sin su lista. Ahora la lista se toma del enlace pegado y el aviso aparece.
+- **Pegar no busca solo.** Pegar un enlace, con el teclado o con el botón del portapapeles, solo llena el campo. La búsqueda empieza con el botón Buscar o con Enter.
+
 ## 2.2.3 (2026-12-01)
 
 - **Más reintentos en el servidor.** Además del rechazo de YouTube y de los cortes de red, se repiten con otra identidad de WARP los videos que llegan sin formatos y los errores que yt-dlp no sabe nombrar. YouTube a veces entrega a una sesión solo formatos cifrados, y con otra ip el mismo video sale bien.

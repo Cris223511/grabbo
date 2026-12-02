@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseYouTubeLink, splitLinks } from '../shared/youtube'
+import { isMix, parseYouTubeLink, playlistUrl, splitLinks } from '../shared/youtube'
 
 const ID = '7wdjKi_ZDBg'
 const video = (listId: string | null = null) => ({ kind: 'video', videoId: ID, listId })
@@ -31,8 +31,22 @@ describe('parseYouTubeLink', () => {
     expect(parseYouTubeLink(`https://www.youtube.com/watch?v=${ID}&list=PL6B3937A5D230E335&index=3`)).toEqual(video('PL6B3937A5D230E335'))
   })
 
-  it('las listas que youtube arma solas no cuentan como listas', () => {
-    expect(parseYouTubeLink(`https://www.youtube.com/watch?v=${ID}&list=RD${ID}&start_radio=1`)).toEqual(video())
+  it('un video dentro de un mix conserva el mix para poder ofrecerlo', () => {
+    expect(parseYouTubeLink(`https://www.youtube.com/watch?v=Amnl-WuJPz4&list=RDBWu5qB8rhN8&index=1`)).toEqual({ kind: 'video', videoId: 'Amnl-WuJPz4', listId: 'RDBWu5qB8rhN8' })
+    expect(parseYouTubeLink(`https://www.youtube.com/watch?v=${ID}&list=RD${ID}&start_radio=1`)).toEqual(video(`RD${ID}`))
+  })
+
+  it('un mix pedido entero viaja con el video desde el que se abre', () => {
+    expect(parseYouTubeLink(playlistUrl('RDBWu5qB8rhN8', 'Amnl-WuJPz4'))).toEqual({ kind: 'playlist', listId: 'RDBWu5qB8rhN8', seed: 'Amnl-WuJPz4' })
+    // sin video, youtube lo arma con el que nombra la propia lista
+    expect(parseYouTubeLink('https://www.youtube.com/playlist?list=RDBWu5qB8rhN8')).toEqual({ kind: 'playlist', listId: 'RDBWu5qB8rhN8', seed: 'BWu5qB8rhN8' })
+    expect(isMix('RDBWu5qB8rhN8')).toBe(true)
+    expect(isMix('PL6B3937A5D230E335')).toBe(false)
+  })
+
+  it('las listas que dependen de la cuenta de quien mira no cuentan como listas', () => {
+    expect(parseYouTubeLink(`https://www.youtube.com/watch?v=${ID}&list=RDMM${ID}`)).toEqual(video())
+    expect(parseYouTubeLink(`https://www.youtube.com/watch?v=${ID}&list=TLGG${ID}`)).toEqual(video())
     expect(parseYouTubeLink('https://www.youtube.com/playlist?list=WL')).toBeNull()
   })
 

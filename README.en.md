@@ -43,6 +43,7 @@
 - **Overall and per-video quality.** The quality chosen for the list applies to every video that has it. A video that does not reach it uses the highest one it has below that. Each row also has its own selector.
 - **List order.** Rows can be dragged to another position or moved with the arrow keys. The .zip file numbers the videos in that order.
 - **Supported links.** Videos, Shorts, finished live streams, embedded videos and playlists. Several links can also be pasted at once.
+- **YouTube Mix.** A video opened from a Mix offers to bring the rest of that playlist. Since YouTube keeps extending it endlessly, the first 50 videos are taken.
 - **Saving.** A single video is saved automatically when it finishes. With several videos you can save everything as a .zip or each file separately.
 - **Preview.** Each video opens in a window with its thumbnail, the player and the available qualities.
 - **Download progress.** Percentage, speed and time left for each video and for the whole batch. A download can be cancelled at any time.

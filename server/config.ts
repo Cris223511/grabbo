@@ -41,6 +41,8 @@ export const MAX_PROBES = 4
 /** los enlaces directos que entrega youtube caducan, así que una consulta guardada se reutiliza solo un rato */
 export const INFO_TTL = 20 * 60_000
 export const PLAYLIST_LIMIT = 1000
+/** un mix no se acaba nunca, youtube le sigue sumando videos parecidos mientras se le pidan */
+export const MIX_LIMIT = 50
 
 /**
  * en vercel las consultas salen por warp, porque youtube rechaza las ip de los centros de datos. en un equipo

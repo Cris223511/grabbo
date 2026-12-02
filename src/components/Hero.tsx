@@ -86,16 +86,18 @@ export function LinkBar({ className = '', onDone }: { className?: string; onDone
     onDone?.()
   }
 
+  // pegar solo llena el campo. la búsqueda empieza con el botón o con enter, cuando la persona lo decide
   const paste = async () => {
     try {
       const clip = (await navigator.clipboard.readText()).trim()
-      if (!clip) return
-      setText(clip)
-      void submit(clip)
+      if (clip) {
+        setText(clip)
+        if (error) setError(null)
+      }
     } catch {
       // si el navegador no deja leer el portapapeles, queda el campo listo para pegar a mano
-      input.current?.focus()
     }
+    input.current?.focus()
   }
 
   return (
@@ -119,13 +121,6 @@ export function LinkBar({ className = '', onDone }: { className?: string; onDone
           onChange={(e) => {
             setText(e.target.value)
             if (error) setError(null)
-          }}
-          onPaste={(e) => {
-            const clip = e.clipboardData.getData('text').trim()
-            if (!splitLinks(clip).some((l) => parseYouTubeLink(l))) return
-            e.preventDefault()
-            setText(clip)
-            void submit(clip)
           }}
           placeholder={t('hero.placeholder')}
           aria-label={t('hero.label')}

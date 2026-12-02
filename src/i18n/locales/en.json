@@ -80,6 +80,8 @@
     "offerText": "This video belongs to a playlist.",
     "offerYes": "Bring the whole playlist",
     "offerNo": "Just this video",
+    "offerMixText": "This video comes from a Mix, the playlist YouTube builds on its own with similar videos and that never ends.",
+    "offerMixYes": "Bring the first 50",
     "remove": "Remove",
     "preview": "Preview",
     "saveOne": "Save file",

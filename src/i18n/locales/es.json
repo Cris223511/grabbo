@@ -80,6 +80,8 @@
     "offerText": "Este video pertenece a una lista de reproducción.",
     "offerYes": "Traer la lista completa",
     "offerNo": "Solo este video",
+    "offerMixText": "Este video viene de un Mix, la lista que YouTube arma sola con videos parecidos y que no tiene fin.",
+    "offerMixYes": "Traer los primeros 50",
     "remove": "Quitar",
     "preview": "Vista previa",
     "saveOne": "Guardar archivo",

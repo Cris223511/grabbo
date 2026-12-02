@@ -11,6 +11,7 @@ import { useModals } from '../store/modals'
 import { useSettings } from '../store/settings'
 import { isActive, jobMatches, lacksFormat, targetQuality, useWorkspace } from '../store/workspace'
 import { AUDIO_FORMATS, isVideoFormat, VIDEO_FORMATS, type OutputFormat, type Pick } from '../../shared/types'
+import { isMix } from '../../shared/youtube'
 
 const barBtn = 'rounded-lg px-2.5 py-1.5 hover:bg-surface hover:text-ink'
 
@@ -22,6 +23,10 @@ export function Workspace() {
   const offer = useWorkspace((s) => s.offer)
   const adding = useWorkspace((s) => s.adding)
   const { start, cancel, clear, setSelected, acceptOffer, dismissOffer } = useWorkspace.getState()
+  // el aviso se sigue viendo mientras se cierra, así que conserva el texto de la última lista ofrecida
+  const lastOffer = useRef(offer)
+  if (offer) lastOffer.current = offer
+  const offerKey = lastOffer.current && isMix(lastOffer.current.listId) ? 'offerMix' : 'offer'
   const format = useSettings((s) => s.format)
   const pick = useSettings((s) => s.pick)
 
@@ -88,10 +93,10 @@ export function Workspace() {
       <Collapse open={offer !== null}>
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-brand-soft px-4 py-3 text-sm">
           <ListVideo size={18} className="shrink-0 text-brand" />
-          <p className="min-w-0 flex-1 font-medium">{t('work.offerText')}</p>
+          <p className="min-w-0 flex-1 font-medium">{t(`work.${offerKey}Text`)}</p>
           <div className="flex gap-2">
             <button className="btn-ghost" onClick={() => void acceptOffer()} disabled={adding}>
-              {adding ? <Loader2 size={15} className="spin" /> : <ListPlus size={15} />} {t('work.offerYes')}
+              {adding ? <Loader2 size={15} className="spin" /> : <ListPlus size={15} />} {t(`work.${offerKey}Yes`)}
             </button>
             <button className="btn-ghost" onClick={dismissOffer}>
               {t('work.offerNo')}

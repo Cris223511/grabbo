@@ -50,7 +50,7 @@ export async function handleInfo(req: IncomingMessage, res: ServerResponse): Pro
     if (!q || !fromOwnPage(req)) throw new ServerError('invalid')
     const link = parseYouTubeLink(q.get('url') ?? '')
     if (!link) throw new ServerError('invalid')
-    if (link.kind === 'playlist') return send(res, 200, { kind: 'playlist', playlist: await getPlaylist(link.listId) })
+    if (link.kind === 'playlist') return send(res, 200, { kind: 'playlist', playlist: await getPlaylist(link.listId, link.seed) })
     const { info } = await getVideo(link.videoId)
     send(res, 200, { kind: 'video', video: info, listId: link.listId })
   } catch (e) {
