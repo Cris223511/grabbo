@@ -63,6 +63,8 @@ Files that fit on the function's disk are generated in full before being sent. F
 
 YouTube rejects requests coming from data centres such as Vercel's. For that reason the functions reach the internet through [WARP](https://one.one.one.one/), Cloudflare's free network, using a tunnel set up by [wireproxy](https://github.com/whyvl/wireproxy). Each instance registers its own WARP identity when it starts and checks the tunnel before every request. If the tunnel does not respond, another one is opened through a different entry point. The server therefore needs no Google account session.
 
+YouTube also decides which videos can be watched based on the country the request comes from, and that country is the one of the region where the function runs. The main functions run in São Paulo, and `api/us/` holds a copy of both that runs in Washington. When YouTube answers that a video is not available in Brazil, the page repeats the request on the copy and downloads the video from there.
+
 ## How quality is chosen
 
 YouTube does not store one file per quality. It stores picture tracks and sound tracks separately, in several codecs. The server reads that list and determines which qualities exist for each output format.
@@ -75,12 +77,13 @@ When several tracks share the same resolution, the non-HDR version and the one w
 
 ## Limits
 
-These limits come from Vercel's free plan.
+The time and space limits come from Vercel's free plan.
 
 - **Five minutes per download.** The function is interrupted at 300 seconds. In that time it has to fetch the video from YouTube and finish sending it. On a slow connection a very heavy file may not complete. In that case the page reports it and suggests choosing a lower quality.
 - **Large files.** Videos that do not fit on the function's disk are delivered as fragmented MP4, which plays in current browsers and players. As MKV and WebM those files have no seek index, and some players do not show their duration.
 - **WAV and FLAC from long videos.** Conversion needs the whole file on disk. If it does not fit, the format is not offered for that video.
 - **Browser memory.** Downloaded files remain in the tab until they are saved. A long playlist in high quality takes up browser memory and disk.
+- **Country blocks.** A video its uploader blocked in both Brazil and the United States cannot be downloaded, even if it is available in the visitor's country.
 
 ## Publishing your own copy
 
@@ -149,12 +152,12 @@ No variable is required.
 
 | Folder | Contents |
 | ------ | -------- |
-| `api/` | The two Vercel functions, which delegate to `server/`. |
+| `api/` | The two Vercel functions, which delegate to `server/`, and in `api/us/` their copy in Washington. |
 | `server/` | Queries, quality selection, download, WARP tunnel and local development server. |
 | `scripts/` | Development environment startup and the wireproxy download for the build. |
 | `shared/` | Code common to the page and the server, with link parsing and the API types. |
 | `src/` | The page, with its components, its state and the texts in Spanish and English. |
-| `tests/` | Tests for link parsing, quality selection and the wireproxy package. |
+| `tests/` | Tests for link parsing, quality selection, the wireproxy package, error classification and the Washington fallback. |
 
 ## Responsible use
 

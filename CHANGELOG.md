@@ -4,6 +4,12 @@ Este documento recoge los cambios importantes de Grabbo, de la versión más rec
 
 El formato sigue la convención de [Keep a Changelog](https://keepachangelog.com/es/) y el versionado es [semántico](https://semver.org/lang/es/). El primer número marca los cambios mayores, el segundo las funciones nuevas y el tercero las correcciones.
 
+## 2.2.2 (2026-12-01)
+
+- **Funciones en São Paulo.** Las funciones corrían en Washington, así que WARP salía por Estados Unidos y YouTube aplicaba los bloqueos de ese país. Ahora corren en São Paulo, más cerca de quienes usan la página en Latinoamérica.
+- **Respaldo en Washington.** En `api/us/` hay una copia de las dos funciones que corre en Washington. Si YouTube bloquea un video en Brasil, la página repite la consulta y la descarga en esa copia.
+- **Bloqueo por país reconocido.** El aviso «The uploader has not made this video available in your country» llegaba a la página como un error desconocido. Ahora se reconoce como bloqueo por país, y el mensaje aclara que se trata del país del servidor.
+
 ## 2.2.1 (2026-12-01)
 
 - **Reintento con otra identidad.** YouTube rechaza de vez en cuando la IP de salida de una identidad de WARP, en torno a una consulta de cada cuarenta. Cuando ocurre, el servidor pide a Cloudflare una identidad nueva y repite la consulta o la descarga, hasta dos veces, sin que la página muestre el error.

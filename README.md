@@ -63,6 +63,8 @@ Los archivos que caben en el disco de la función se generan completos antes de 
 
 YouTube rechaza las consultas que llegan desde centros de datos como los de Vercel. Por eso las funciones salen a internet por [WARP](https://one.one.one.one/), la red gratuita de Cloudflare, a través de un túnel que levanta [wireproxy](https://github.com/whyvl/wireproxy). Cada instancia registra su propia identidad en WARP al arrancar y comprueba el túnel antes de cada consulta. Si el túnel no responde, se abre otro con un punto de entrada distinto. Así el servidor no necesita la sesión de ninguna cuenta de Google.
 
+YouTube también decide qué videos se pueden ver según el país desde el que llega la consulta, y ese país es el de la región donde corre la función. Las funciones principales corren en São Paulo, y en `api/us/` hay una copia de ambas que corre en Washington. Cuando YouTube responde que un video no está disponible en Brasil, la página repite la consulta en la copia y descarga el video desde allí.
+
 ## Cómo se elige la calidad
 
 YouTube no almacena un archivo por cada calidad. Almacena pistas de imagen y pistas de sonido por separado, en varios códecs. El servidor lee esa lista y determina qué calidades existen para cada formato de salida.
@@ -75,12 +77,13 @@ Cuando hay varias pistas de la misma resolución se prefiere la versión sin HDR
 
 ## Límites
 
-Estos límites corresponden al plan gratuito de Vercel.
+Los límites de tiempo y de espacio corresponden al plan gratuito de Vercel.
 
 - **Cinco minutos por descarga.** La función se interrumpe a los 300 segundos. En ese tiempo debe obtener el video de YouTube y terminar de enviarlo. Con una conexión lenta, un archivo muy pesado puede no completarse. En ese caso la página lo indica y sugiere elegir una calidad menor.
 - **Archivos de gran tamaño.** Los videos que no caben en el disco de la función se entregan en MP4 fragmentado, que se reproduce en los navegadores y reproductores actuales. En MKV y WebM esos archivos no incluyen índice de búsqueda, y algunos reproductores no muestran su duración.
 - **WAV y FLAC en videos largos.** La conversión necesita el archivo completo en disco. Si no cabe, el formato no se ofrece para ese video.
 - **Memoria del navegador.** Los archivos descargados permanecen en la pestaña hasta que se guardan. Una lista larga en alta calidad ocupa memoria y disco del navegador.
+- **Bloqueos por país.** Un video que quien lo subió bloqueó en Brasil y en Estados Unidos no se puede descargar, aunque esté disponible en el país de quien usa la página.
 
 ## Publicar una copia propia
 
@@ -149,12 +152,12 @@ Ninguna variable es obligatoria.
 
 | Carpeta | Contenido |
 | ------- | --------- |
-| `api/` | Las dos funciones de Vercel, que delegan en `server/`. |
+| `api/` | Las dos funciones de Vercel, que delegan en `server/`, y en `api/us/` su copia en Washington. |
 | `server/` | Consultas, selección de calidades, descarga, túnel de WARP y servidor local de desarrollo. |
 | `scripts/` | Arranque del entorno de desarrollo y descarga de wireproxy para la compilación. |
 | `shared/` | Código común a la página y al servidor, con la lectura de enlaces y los tipos de la API. |
 | `src/` | La página, con sus componentes, su estado y los textos en español e inglés. |
-| `tests/` | Pruebas de la lectura de enlaces, de la selección de calidades y del paquete de wireproxy. |
+| `tests/` | Pruebas de la lectura de enlaces, de la selección de calidades, del paquete de wireproxy, de la clasificación de errores y del respaldo en Washington. |
 
 ## Uso responsable
 

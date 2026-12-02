@@ -187,7 +187,8 @@ const PATTERNS: [RegExp, ErrorCode][] = [
   [/sign in to confirm your age|age.restricted|inappropriate for some users/i, 'age'],
   [/private video|video is private/i, 'private'],
   [/members.only|join this channel|available to this channel.s members/i, 'members'],
-  [/not available in your country|blocked it in your country|geo.?restricted/i, 'region'],
+  // youtube lo dice de varias maneras, entre ellas "the uploader has not made this video available in your country"
+  [/available in your country|blocked it in your country|geo.?restricted/i, 'region'],
   [/live event will begin|premieres in|is live|live stream recording is not available|this live event/i, 'live'],
   [/video (is )?unavailable|video is not available|has been removed|no longer available|does not exist|account associated with this video has been terminated|playlist does not exist|unable to recognize playlist/i, 'unavailable'],
   [/requested format is not available|no video formats found/i, 'noFormat'],

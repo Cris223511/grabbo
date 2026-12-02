@@ -41,7 +41,7 @@
     "age": "Tiene restricción de edad y YouTube exige iniciar sesión.",
     "members": "Es solo para miembros del canal.",
     "live": "Es una transmisión en vivo o un estreno que aún no termina.",
-    "region": "No está disponible en tu país.",
+    "region": "Quien subió el video lo bloqueó en Brasil y en Estados Unidos, los países desde donde descarga el servidor.",
     "bot": "YouTube rechazó la consulta. Espera unos minutos y vuelve a intentarlo.",
     "network": "No se pudo conectar. Revisa tu internet y vuelve a intentarlo.",
     "noFormat": "El video no tiene este formato.",

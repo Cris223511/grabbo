@@ -28,8 +28,9 @@ const MIME: Record<string, string> = {
 http
   .createServer(async (req, res) => {
     const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://local').pathname)
-    if (pathname === '/api/info') return handleInfo(req, res)
-    if (pathname === '/api/download') return handleDownload(req, res)
+    // en vercel /api/us/ corre en otra región, y en el equipo propio ambas rutas salen por la misma conexión
+    if (pathname === '/api/info' || pathname === '/api/us/info') return handleInfo(req, res)
+    if (pathname === '/api/download' || pathname === '/api/us/download') return handleDownload(req, res)
 
     // cualquier ruta que no sea un archivo cae en la página, que es una sola
     const wanted = path.join(DIST, path.normalize(pathname))

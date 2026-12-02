@@ -16,16 +16,38 @@ export class ApiFailure extends Error {
 
 export type InfoResult = { kind: 'video'; video: VideoInfo; listId: string | null } | { kind: 'playlist'; playlist: PlaylistInfo }
 
-async function info(url: string): Promise<InfoResult> {
+/**
+ * youtube decide qué videos deja ver según el país, y el país es el de la región donde corre la función. las
+ * rutas principales están en são paulo y hay una copia en washington. si un video está bloqueado en brasil se
+ * pide a la copia, y se recuerda qué ruta le sirvió para que la descarga vaya directo por ella
+ */
+const MAIN = '/api'
+const SPARE = '/api/us'
+const spareFor = new Set<string>()
+
+const blockedByCountry = (e: unknown) => e instanceof ApiFailure && e.code === 'region'
+
+async function infoFrom(base: string, url: string): Promise<InfoResult> {
   let res: Response
   try {
-    res = await fetch(`/api/info?url=${encodeURIComponent(url)}`, { signal: AbortSignal.timeout(70_000) })
+    res = await fetch(`${base}/info?url=${encodeURIComponent(url)}`, { signal: AbortSignal.timeout(70_000) })
   } catch {
     throw new ApiFailure('offline')
   }
   const data = (await res.json().catch(() => null)) as (InfoResult & { error?: ErrorCode; detail?: string }) | null
   if (!res.ok || !data) throw new ApiFailure(data?.error ?? (res.status === 504 ? 'limit' : 'unknown'), data?.detail)
   return data
+}
+
+async function info(url: string): Promise<InfoResult> {
+  try {
+    return await infoFrom(MAIN, url)
+  } catch (e) {
+    if (!blockedByCountry(e)) throw e
+    const result = await infoFrom(SPARE, url)
+    if (result.kind === 'video') spareFor.add(result.video.id)
+    return result
+  }
 }
 
 export interface DownloadRequest {
@@ -39,13 +61,13 @@ export interface DownloadRequest {
 const FLUSH = 16 * 1024 * 1024
 
 /**
- * pide un archivo y lo recibe por una sola respuesta que mezcla avisos y bytes. cada trozo empieza con
- * un byte de tipo y cuatro de longitud. los avisos se entregan a onEvent y los bytes se juntan en el blob final
+ * pide un archivo a una de las rutas y lo recibe por una sola respuesta que mezcla avisos y bytes. cada trozo
+ * empieza con un byte de tipo y cuatro de longitud. los avisos se entregan a onEvent y los bytes se juntan en el blob
  */
-async function download(req: DownloadRequest, signal: AbortSignal, onEvent: (e: DownloadEvent) => void, onBytes: (received: number) => void): Promise<Blob> {
+async function downloadFrom(base: string, req: DownloadRequest, signal: AbortSignal, onEvent: (e: DownloadEvent) => void, onBytes: (received: number) => void): Promise<Blob> {
   let res: Response
   try {
-    res = await fetch(`/api/download?v=${req.videoId}&format=${req.format}&pick=${req.pick}`, { signal })
+    res = await fetch(`${base}/download?v=${req.videoId}&format=${req.format}&pick=${req.pick}`, { signal })
   } catch {
     throw new ApiFailure(signal.aborted ? 'canceled' : 'offline')
   }
@@ -111,6 +133,21 @@ async function download(req: DownloadRequest, signal: AbortSignal, onEvent: (e: 
   // si la respuesta se cortó sin el aviso final, el servidor agotó su tiempo y el archivo está incompleto
   if (!ended) throw new ApiFailure('limit')
   return new Blob([file, ...(parts as BlobPart[])])
+}
+
+/**
+ * el bloqueo por país llega antes de cualquier byte, porque el servidor consulta el video al empezar. un video
+ * de una lista, o uno que quedó de una sesión anterior, puede descubrirlo recién aquí y pasar a la copia
+ */
+async function download(req: DownloadRequest, signal: AbortSignal, onEvent: (e: DownloadEvent) => void, onBytes: (received: number) => void): Promise<Blob> {
+  if (spareFor.has(req.videoId)) return downloadFrom(SPARE, req, signal, onEvent, onBytes)
+  try {
+    return await downloadFrom(MAIN, req, signal, onEvent, onBytes)
+  } catch (e) {
+    if (!blockedByCountry(e)) throw e
+    spareFor.add(req.videoId)
+    return downloadFrom(SPARE, req, signal, onEvent, onBytes)
+  }
 }
 
 export const api = { info, download }

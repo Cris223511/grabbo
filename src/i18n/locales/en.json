@@ -41,7 +41,7 @@
     "age": "It is age restricted and YouTube requires signing in.",
     "members": "It is for channel members only.",
     "live": "It is a live stream or a premiere that has not finished.",
-    "region": "It is not available in your country.",
+    "region": "The uploader blocked it in Brazil and the United States, the countries the server downloads from.",
     "bot": "YouTube rejected the request. Wait a few minutes and try again.",
     "network": "Could not connect. Check your internet and try again.",
     "noFormat": "The video does not have this format.",
